@@ -114,3 +114,10 @@ modern ephemeris code can reproduce to the second.
 Panchang and Tithi Pravesha from birth details and draws the sky that
 produced them. The calculations use the Swiss Ephemeris via PyJHora with the
 Lahiri ayanamsa.*
+
+## Tithi Watch
+
+The [`watch/`](watch/) folder holds a live panchang watch face: open
+`watch/index.html` in any browser to see the current tithi on a Sun–Moon
+dial, with nakshatra, yoga, karana, vara, masa, sunrise and Rahu Kaal and
+their end times. It runs fully offline. See [watch/README.md](watch/README.md).
