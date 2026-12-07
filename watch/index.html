@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tithi Watch</title>
-<meta name="claude:search" content="A live panchanga clock: a square framed astrolabe dial with fixed rings of the 27 nakshatras with padas, the 12 rashis and the 12 lunar months, a turning sky ring marking East (Lagna) and West, and a turning tithi wheel aligned to the Sun. Sun and Moon hands point to their true positions. Below it a small LCD-style panel shows time, place, samvatsara, ritu, masa and paksha, and a table lists nakshatra, rashi, tithi, sankranti, lagna, sunrise and moonrise.">
+<meta name="claude:search" content="A live panchanga clock: a square framed astrolabe dial with fixed rings of the 27 nakshatras with padas, the 12 rashis and the 12 lunar months, a turning sky ring marking East (Lagna) and West, and a turning tithi wheel aligned to the Sun. Sun and Moon hands point to their true positions. A "How to read this clock" button opens a built-in guide to every ring and term. Below the dial a small LCD-style panel shows time, place, samvatsara, ritu, masa and paksha, and a table lists nakshatra, rashi, tithi, sankranti, lagna, sunrise and moonrise.">
 <meta name="theme-color" content="#0B1430">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -51,6 +51,29 @@ button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 body.face-only .hide-face{display:none}
 body.face-only main{display:grid;place-items:center;min-height:100vh;padding:4px}
 body.face-only .clock{max-width:min(98vw,98vh)}
+.learn{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;margin-top:12px;color:var(--dim);font-size:14px}
+.learn button{display:inline-flex;align-items:center;gap:8px}
+.info a{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:var(--dim)}
+.info a:hover{color:var(--gold)}
+.lcd{cursor:pointer}
+dialog.guide{width:min(880px,100vw);max-width:100vw;height:min(100dvh,1000px);max-height:100dvh;margin:auto;padding:0;border:1px solid var(--line);border-radius:14px;background:#0E1736;color:var(--ink)}
+dialog.guide[open]{display:flex;flex-direction:column}
+dialog.guide::backdrop{background:rgba(3,6,18,.72)}
+.gh{flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px 8px;border-bottom:1px solid var(--line)}
+.gh h2{flex:1;margin:0;font:400 26px/1.1 Marcellus,Georgia,serif;color:var(--gold)}
+.gnav{flex:none;display:flex;gap:6px;overflow-x:auto;padding:8px 16px 10px;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.gnav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.gnav a:hover,.gnav a:focus-visible{border-color:var(--gold);color:var(--gold)}
+.gbody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 20px 40px;scroll-padding-top:12px;line-height:1.6}
+.gbody h2{font:400 28px/1.15 Marcellus,Georgia,serif;color:var(--gold);margin:28px 0 8px}
+.gbody h3{font:400 22px/1.2 Marcellus,Georgia,serif;margin:30px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.gbody p,.gbody li{max-width:70ch}
+.gbody strong{color:#FFE7A0;font-weight:600}
+.gbody .tw{overflow-x:auto;margin:12px 0}
+.gbody table{border-collapse:collapse;font-size:14px;min-width:100%}
+.gbody th,.gbody td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;white-space:nowrap}
+.gbody th{color:var(--dim);font-weight:600}
+@media(max-width:700px){dialog.guide{border-radius:0;height:100dvh}.gbody{padding:4px 14px 40px}}
 @media(max-width:700px){.below{grid-template-columns:minmax(0,1fr)}.info .r{grid-template-columns:6.6em minmax(0,1fr)}}
 </style>
 </head>
@@ -74,8 +97,13 @@ body.face-only .clock{max-width:min(98vw,98vh)}
     <circle cx="500" cy="500" r="30" fill="url(#hubG)"/>
   </svg>
 
+  <div class="learn hide-face">
+    <button id="openGuide" type="button" aria-haspopup="dialog">How to read this clock</button>
+    <span>or tap any label in the table below</span>
+  </div>
+
   <div class="below hide-face">
-    <div class="lcd">
+    <div class="lcd" id="lcd" title="What do these mean?">
       <div class="top">
         <span class="time" id="lTime"></span><span class="date" id="lDate"></span>
         <span class="place" id="lPlace"></span><span class="yr" id="lYear"></span>
@@ -86,10 +114,10 @@ body.face-only .clock{max-width:min(98vw,98vh)}
       <div class="g" id="lPaksha"></div>
     </div>
     <table class="info">
-      <tr><th>Chandra</th><td id="iChandra"></td></tr>
-      <tr><th>Surya</th><td id="iSurya"></td></tr>
-      <tr><th>Sky</th><td id="iSky"></td></tr>
-      <tr><th>Day</th><td id="iDay"></td></tr>
+      <tr><th><a href="#g-the-sky-underneath-it-all">Chandra</a></th><td id="iChandra"></td></tr>
+      <tr><th><a href="#g-the-sky-underneath-it-all">Surya</a></th><td id="iSurya"></td></tr>
+      <tr><th><a href="#g-sky-ring-horizon-and-lagna">Sky</a></th><td id="iSky"></td></tr>
+      <tr><th><a href="#g-day-table-the-five-limbs">Day</a></th><td id="iDay"></td></tr>
     </table>
   </div>
 
@@ -113,11 +141,609 @@ body.face-only .clock{max-width:min(98vw,98vh)}
     <div class="msg" id="msg" role="status"></div>
   </section>
 
-  <p class="note hide-face">Tap the dial for full screen. The outer rings are fixed: nakshatras with padas, rashis
+  <p class="note hide-face">Tap the dial for full screen; "How to read this clock" explains every ring and term. The outer rings are fixed: nakshatras with padas, rashis
     and masas, Mesha at the top. The sky ring turns once a day with East on the Lagna; the tithi wheel turns with
     the Sun, so the Moon hand points at the current tithi. Lahiri ayanamsa, amanta months, times in this device's
     time zone; checked against the Swiss Ephemeris to about a minute.</p>
 </main>
+
+<dialog class="guide" id="guide" aria-labelledby="guideTitle">
+  <div class="gh">
+    <h2 id="guideTitle">How to read this clock</h2>
+    <button class="ghost" id="closeGuide" type="button">Close</button>
+  </div>
+  <nav class="gnav" aria-label="Guide sections">
+    <a href="#g-how-to-read-the-clock">Reading it</a>
+    <a href="#g-the-sky-underneath-it-all">The sky</a>
+    <a href="#g-outer-ring-nakshatras-and-padas">Nakshatras</a>
+    <a href="#g-middle-ring-rashis">Rashis</a>
+    <a href="#g-inner-ring-masas">Masas</a>
+    <a href="#g-sky-ring-horizon-and-lagna">Lagna &amp; sky</a>
+    <a href="#g-centre-wheel-tithi-and-paksha">Tithi &amp; paksha</a>
+    <a href="#g-panel-year-and-season">Year &amp; season</a>
+    <a href="#g-day-table-the-five-limbs">Five limbs</a>
+    <a href="#g-other-words">Other words</a>
+  </nav>
+  <div class="gbody" id="gbody">
+<!-- guide:start -->
+<h2 id="g-how-to-read-the-clock">How to read the clock</h2>
+<p>Example: Pittsburgh, 25 July 2026, 6:32 pm.</p>
+<ol>
+<li><strong>Find the Moon hand</strong> on the outer rings. It points into <em>Jyeshtha</em>
+   nakshatra, pada 4, inside <em>Vrishchika</em> rashi. That is the Moon's
+   nakshatra and rashi.</li>
+<li><strong>Find the Sun hand.</strong> It points into <em>Pushya</em> nakshatra, in <em>Karka</em>
+   rashi. That is the Sun's position. The masa ring under it reads roughly
+   <em>Ashadha</em>, the current lunar month.</li>
+<li><strong>Read the tithi wheel.</strong> It turns with the Sun, so Amavasya always sits
+   on the Sun hand. Follow the Moon hand inward: it crosses <em>Dwadashi</em> on the
+   Shukla side, so the tithi is <strong>Shukla Dwadashi</strong>, the 12th day of the
+   bright half.</li>
+<li><strong>Read the sky ring.</strong> <em>West</em> sits next to the Sun, so the Sun is about to
+   set. <em>East</em> and the yellow <em>Lagna</em> tag point at early <em>Dhanu</em>: Dhanu is
+   rising.</li>
+<li><strong>Read the panel</strong> for the year name (<em>Parabhava Samvatsara</em>), the season
+   (<em>Grishma Ritu</em>), the month and the paksha.</li>
+</ol>
+<h2 id="g-glossary">Glossary</h2>
+<h3 id="g-the-sky-underneath-it-all">The sky underneath it all</h3>
+<p><strong>Ecliptic.</strong> The Sun's yearly path through the stars. The Moon and planets
+travel close to it. Every ring on the dial is this one circle, divided in
+different ways. Positions on it are measured in degrees, 0° to 360°, which
+astrologers call <em>longitude</em>.</p>
+<p><strong>Sidereal (nirayana) zodiac.</strong> Indian astronomy measures the ecliptic from
+a fixed star point, so a rashi always lines up with the same stars. Western
+astrology uses the <em>tropical</em> zodiac, measured from the spring equinox, which
+slowly drifts against the stars.</p>
+<p><strong>Ayanamsa.</strong> The gap between the two zodiacs, about 24° in 2026, growing
+about 50 arc-seconds a year. The clock uses the <strong>Lahiri (Chitrapaksha)</strong>
+ayanamsa, India's official standard. It is why the Sun enters sidereal Mesha
+around 14 April, not 21 March.</p>
+<p><strong>Surya.</strong> The Sun: the yellow hand with the sun disc.</p>
+<p><strong>Chandra.</strong> The Moon: the hand with the moon ball. The ball shows the
+Moon's real phase, lit on the right while waxing and on the left while
+waning (as seen from the northern hemisphere).</p>
+<h3 id="g-outer-ring-nakshatras-and-padas">Outer ring: nakshatras and padas</h3>
+<p><strong>Nakshatra</strong> (lunar mansion). The ecliptic cut into 27 equal parts of
+13°20′. The Moon crosses about one a day, so the nakshatra mostly describes
+the Moon: <em>the</em> nakshatra of a day or a birth (janma nakshatra) is the one
+the Moon is in. Each is named after a star or star group inside it, for
+example Rohini (Aldebaran), Krittika (the Pleiades) or Chitra (Spica).</p>
+<p><strong>Pada</strong> (quarter). Each nakshatra splits into 4 padas of 3°20′, giving the
+108 small numbered cells on the gold band. Nine padas make one rashi, which
+is why the rashi borders fall in the middle of some nakshatras.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Nakshatra</th>
+<th>Starts at</th>
+<th>#</th>
+<th>Nakshatra</th>
+<th>Starts at</th>
+<th>#</th>
+<th>Nakshatra</th>
+<th>Starts at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Ashwini</td>
+<td>0°00′ Mesha</td>
+<td>10</td>
+<td>Magha</td>
+<td>0°00′ Simha</td>
+<td>19</td>
+<td>Mula</td>
+<td>0°00′ Dhanu</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Bharani</td>
+<td>13°20′ Mesha</td>
+<td>11</td>
+<td>Purva Phalguni</td>
+<td>13°20′ Simha</td>
+<td>20</td>
+<td>Purva Ashadha</td>
+<td>13°20′ Dhanu</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Krittika</td>
+<td>26°40′ Mesha</td>
+<td>12</td>
+<td>Uttara Phalguni</td>
+<td>26°40′ Simha</td>
+<td>21</td>
+<td>Uttara Ashadha</td>
+<td>26°40′ Dhanu</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Rohini</td>
+<td>10°00′ Vrishabha</td>
+<td>13</td>
+<td>Hasta</td>
+<td>10°00′ Kanya</td>
+<td>22</td>
+<td>Shravana</td>
+<td>10°00′ Makara</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Mrigashira</td>
+<td>23°20′ Vrishabha</td>
+<td>14</td>
+<td>Chitra</td>
+<td>23°20′ Kanya</td>
+<td>23</td>
+<td>Dhanishta</td>
+<td>23°20′ Makara</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Ardra</td>
+<td>6°40′ Mithuna</td>
+<td>15</td>
+<td>Swati</td>
+<td>6°40′ Tula</td>
+<td>24</td>
+<td>Shatabhisha</td>
+<td>6°40′ Kumbha</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Punarvasu</td>
+<td>20°00′ Mithuna</td>
+<td>16</td>
+<td>Vishakha</td>
+<td>20°00′ Tula</td>
+<td>25</td>
+<td>Purva Bhadrapada</td>
+<td>20°00′ Kumbha</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Pushya</td>
+<td>3°20′ Karka</td>
+<td>17</td>
+<td>Anuradha</td>
+<td>3°20′ Vrishchika</td>
+<td>26</td>
+<td>Uttara Bhadrapada</td>
+<td>3°20′ Mina</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Ashlesha</td>
+<td>16°40′ Karka</td>
+<td>18</td>
+<td>Jyeshtha</td>
+<td>16°40′ Vrishchika</td>
+<td>27</td>
+<td>Revati</td>
+<td>16°40′ Mina</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="g-middle-ring-rashis">Middle ring: rashis</h3>
+<p><strong>Rashi</strong> (sign). The ecliptic cut into 12 equal parts of 30°. "The Sun is in
+Karka" means the Sun's longitude is between 90° and 120°. The Sun spends about
+a month in each rashi; the Moon about 2¼ days.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Rashi</th>
+<th>Symbol</th>
+<th>Western name</th>
+<th>Sun is there (approx.)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mesha</td>
+<td>ram</td>
+<td>Aries</td>
+<td>14 Apr – 14 May</td>
+</tr>
+<tr>
+<td>Vrishabha</td>
+<td>bull</td>
+<td>Taurus</td>
+<td>15 May – 14 Jun</td>
+</tr>
+<tr>
+<td>Mithuna</td>
+<td>twins</td>
+<td>Gemini</td>
+<td>15 Jun – 16 Jul</td>
+</tr>
+<tr>
+<td>Karka</td>
+<td>crab</td>
+<td>Cancer</td>
+<td>16 Jul – 16 Aug</td>
+</tr>
+<tr>
+<td>Simha</td>
+<td>lion</td>
+<td>Leo</td>
+<td>17 Aug – 16 Sep</td>
+</tr>
+<tr>
+<td>Kanya</td>
+<td>maiden</td>
+<td>Virgo</td>
+<td>17 Sep – 16 Oct</td>
+</tr>
+<tr>
+<td>Tula</td>
+<td>scales</td>
+<td>Libra</td>
+<td>17 Oct – 15 Nov</td>
+</tr>
+<tr>
+<td>Vrishchika</td>
+<td>scorpion</td>
+<td>Scorpio</td>
+<td>16 Nov – 15 Dec</td>
+</tr>
+<tr>
+<td>Dhanu</td>
+<td>archer / bow</td>
+<td>Sagittarius</td>
+<td>16 Dec – 13 Jan</td>
+</tr>
+<tr>
+<td>Makara</td>
+<td>sea-creature</td>
+<td>Capricorn</td>
+<td>14 Jan – 12 Feb</td>
+</tr>
+<tr>
+<td>Kumbha</td>
+<td>water pot</td>
+<td>Aquarius</td>
+<td>13 Feb – 14 Mar</td>
+</tr>
+<tr>
+<td>Mina</td>
+<td>fishes</td>
+<td>Pisces</td>
+<td>15 Mar – 13 Apr</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Chandra rashi</strong> is the Moon's rashi (often called the <em>moon sign</em>);
+<strong>Surya rashi</strong> is the Sun's.</p>
+<p><strong>Sankramana / Sankranti.</strong> The moment the Sun moves into the next rashi.
+There are 12 a year. The best known is <em>Makara Sankranti</em>, around 14
+January. The table shows the next one.</p>
+<h3 id="g-inner-ring-masas">Inner ring: masas</h3>
+<p><strong>Masa</strong> (lunar month). The time from one new moon to the next, about 29.5
+days. A month is named after the rashi the Sun is in at the new moon that
+opens it: a new moon with the Sun in Mina opens Chaitra, one with the Sun in
+Mesha opens Vaishakha, and so on. On the dial each month name sits under the
+rashi the Sun mostly passes through during that month, so the Sun hand points
+at or near the current month.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Masa</th>
+<th>Roughly</th>
+<th>Masa</th>
+<th>Roughly</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chaitra</td>
+<td>Mar – Apr</td>
+<td>Ashwin (Ashwayuja)</td>
+<td>Sep – Oct</td>
+</tr>
+<tr>
+<td>Vaishakha</td>
+<td>Apr – May</td>
+<td>Kartika</td>
+<td>Oct – Nov</td>
+</tr>
+<tr>
+<td>Jyeshtha</td>
+<td>May – Jun</td>
+<td>Margashirsha</td>
+<td>Nov – Dec</td>
+</tr>
+<tr>
+<td>Ashadha</td>
+<td>Jun – Jul</td>
+<td>Pausha (Pushya)</td>
+<td>Dec – Jan</td>
+</tr>
+<tr>
+<td>Shravana</td>
+<td>Jul – Aug</td>
+<td>Magha</td>
+<td>Jan – Feb</td>
+</tr>
+<tr>
+<td>Bhadrapada</td>
+<td>Aug – Sep</td>
+<td>Phalguna</td>
+<td>Feb – Mar</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Amanta.</strong> Months that end at Amavasya (new moon). Used in Maharashtra,
+Gujarat, Karnataka, Andhra Pradesh, Telangana and much of the south, and by
+this clock.</p>
+<p><strong>Purnimanta.</strong> Months that end at Purnima (full moon), used in most of
+north India. The Krishna paksha (waning fortnight) gets the <em>next</em> month's
+name, so for half of every month the two systems' month names differ by one.
+The Shukla paksha names always agree.</p>
+<p><strong>Adhika masa</strong> (extra month). Twelve lunar months are about 11 days shorter
+than a solar year. When a lunar month passes with no sankranti in it, it is
+repeated as an <em>adhika</em> month, about once every 32½ months. That keeps the
+festivals in their seasons. The clock labels such a month "Adhika".</p>
+<h3 id="g-sky-ring-horizon-and-lagna">Sky ring: horizon and lagna</h3>
+<p><strong>Lagna</strong> (ascendant). The point of the ecliptic rising on the eastern
+horizon at this moment and place. Because the Earth turns, every rashi rises
+once a day, so the lagna moves round the whole zodiac in a day, about one
+rashi every two hours (faster or slower depending on the rashi and the
+latitude). It is the basis of a birth chart and of muhurta timing. Unlike the
+tithi it depends strongly on the place.</p>
+<p><strong>East and West.</strong> <em>East</em> marks the lagna; <em>West</em> marks the point setting
+opposite it (the descendant). The <strong>light half</strong> of the sky ring is the part
+of the zodiac above the horizon, the <strong>dark half</strong> the part below it. A Sun
+in the light half means daytime.</p>
+<p><strong>Suryodaya / Suryasta.</strong> Sunrise and sunset: when the top edge of the Sun
+touches the horizon, allowing for the atmosphere bending the light.</p>
+<p><strong>Chandrodaya / Chandrasta.</strong> Moonrise and moonset. The Moon rises about 50
+minutes later each day, so about once a month there is a calendar day with no
+moonrise; the table then says "none today".</p>
+<h3 id="g-centre-wheel-tithi-and-paksha">Centre wheel: tithi and paksha</h3>
+<p><strong>Tithi</strong> (lunar day). The Moon gains about 12° a day on the Sun. Each 12° of
+that gap is one tithi, 30 in a lunar month. Because the Moon's speed varies,
+a tithi lasts anywhere from about 19 to 26 hours, so it doesn't follow clock
+days. On the dial the tithi is simply the wedge the Moon hand is in. In a
+traditional calendar the tithi <em>of a day</em> is the one current at sunrise; the
+clock always shows the one current now.</p>
+<p><strong>Kshaya and vriddhi.</strong> Because tithis and solar days have different lengths,
+a tithi sometimes begins and ends between two sunrises and is "lost" from
+the calendar (<em>kshaya</em>), or spans two sunrises and is counted twice
+(<em>vriddhi</em>).</p>
+<p><strong>Paksha</strong> (fortnight). The 15 tithis of the waxing Moon form the <strong>Shukla
+paksha</strong> (bright half), ending at Purnima. The 15 tithis of the waning Moon
+form the <strong>Krishna paksha</strong> (dark half), ending at Amavasya. On the dial
+Shukla wedges are light, Krishna wedges dark.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Tithi</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Pratipada</td>
+<td>first</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Dwitiya</td>
+<td>second</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Tritiya</td>
+<td>third</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Chaturthi</td>
+<td>fourth (Ganesh Chaturthi, Sankashti)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Panchami</td>
+<td>fifth</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Shashthi</td>
+<td>sixth</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Saptami</td>
+<td>seventh</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Ashtami</td>
+<td>eighth (Janmashtami)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Navami</td>
+<td>ninth (Ram Navami)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Dashami</td>
+<td>tenth (Vijaya Dashami)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Ekadashi</td>
+<td>eleventh, a common fasting day</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Dwadashi</td>
+<td>twelfth</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Trayodashi</td>
+<td>thirteenth (Pradosh)</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Chaturdashi</td>
+<td>fourteenth</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>Purnima</strong> (Shukla)</td>
+<td>full moon, the open white circle on the dial</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>Amavasya</strong> (Krishna)</td>
+<td>new moon, the dark circle on the dial</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Purnima</strong> is when the Moon stands opposite the Sun (180°), <strong>Amavasya</strong>
+when the two line up (0°). That is why the Amavasya / Pratipada border always
+sits on the Sun hand.</p>
+<h3 id="g-panel-year-and-season">Panel: year and season</h3>
+<p><strong>Samvatsara</strong> (year name). Years run in a cycle of 60 names, Prabhava to
+Akshaya. The new year starts on Chaitra Shukla Pratipada, celebrated as Ugadi
+and Gudi Padwa. 2025–26 was <em>Vishvavasu</em>, 2026–27 is <em>Parabhava</em>, and
+2027–28 is <em>Plavanga</em>. The clock uses the reckoning of south and west India
+(as on the clock it is modelled on). The north Indian (Barhaspatya) count can
+give a different name for the same year.</p>
+<p><strong>Shaka year.</strong> The national calendar's year count, which turns over at the
+same moment: Shaka 1948 began in March 2026.</p>
+<p><strong>Ritu</strong> (season). Six seasons of two lunar months each:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Ritu</th>
+<th>Season</th>
+<th>Months</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vasanta</td>
+<td>spring</td>
+<td>Chaitra, Vaishakha</td>
+</tr>
+<tr>
+<td>Grishma</td>
+<td>summer</td>
+<td>Jyeshtha, Ashadha</td>
+</tr>
+<tr>
+<td>Varsha</td>
+<td>monsoon</td>
+<td>Shravana, Bhadrapada</td>
+</tr>
+<tr>
+<td>Sharad</td>
+<td>autumn</td>
+<td>Ashwin, Kartika</td>
+</tr>
+<tr>
+<td>Hemanta</td>
+<td>early winter</td>
+<td>Margashirsha, Pausha</td>
+</tr>
+<tr>
+<td>Shishira</td>
+<td>late winter</td>
+<td>Magha, Phalguna</td>
+</tr>
+</tbody>
+</table></div>
+<p>Some almanacs count ritus by the Sun's rashi instead, which can shift a
+season by up to a month.</p>
+<h3 id="g-day-table-the-five-limbs">Day table: the five limbs</h3>
+<p>A <strong>panchanga</strong> (<em>five limbs</em>) lists five readings for each day: tithi,
+vara, nakshatra, yoga and karana. Tithi and nakshatra are covered above.</p>
+<p><strong>Vara</strong> (weekday). Runs from one sunrise to the next, not midnight to
+midnight, so just after midnight the clock still shows the previous vara.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Vara</th>
+<th>Day</th>
+<th>Named for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ravivara</td>
+<td>Sunday</td>
+<td>Ravi, the Sun</td>
+</tr>
+<tr>
+<td>Somavara</td>
+<td>Monday</td>
+<td>Soma, the Moon</td>
+</tr>
+<tr>
+<td>Mangalavara</td>
+<td>Tuesday</td>
+<td>Mangala, Mars</td>
+</tr>
+<tr>
+<td>Budhavara</td>
+<td>Wednesday</td>
+<td>Budha, Mercury</td>
+</tr>
+<tr>
+<td>Guruvara</td>
+<td>Thursday</td>
+<td>Guru, Jupiter</td>
+</tr>
+<tr>
+<td>Shukravara</td>
+<td>Friday</td>
+<td>Shukra, Venus</td>
+</tr>
+<tr>
+<td>Shanivara</td>
+<td>Saturday</td>
+<td>Shani, Saturn</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Yoga.</strong> Add the Sun's and the Moon's longitudes and cut the total into 27
+parts of 13°20′. The 27 yogas are: Vishkambha, Priti, Ayushman, Saubhagya,
+Shobhana, Atiganda, Sukarma, Dhriti, Shula, Ganda, Vriddhi, Dhruva,
+Vyaghata, Harshana, Vajra, Siddhi, Vyatipata, Variyan, Parigha, Shiva,
+Siddha, Sadhya, Shubha, Shukla, Brahma, Indra and Vaidhriti. Vyatipata and
+Vaidhriti are traditionally avoided for new beginnings.</p>
+<p><strong>Karana.</strong> Half a tithi (6° of the Sun–Moon gap), 60 in a lunar month.
+Seven <em>movable</em> karanas (Bava, Balava, Kaulava, Taitila, Garaja, Vanija,
+Vishti) repeat eight times from Shukla Pratipada's second half to Krishna
+Chaturdashi's first half. Four <em>fixed</em> karanas fill the rest: Shakuni,
+Chatushpada and Naga at the end of the month, and Kimstughna in the first
+half of Shukla Pratipada. <strong>Vishti</strong>, also called <strong>Bhadra</strong>, is considered
+inauspicious.</p>
+<p><strong>Rahu Kaal.</strong> One eighth of the daytime (sunrise to sunset), traditionally
+avoided for starting new work. Which eighth depends on the weekday: Monday
+the 2nd, Saturday the 3rd, Friday the 4th, Wednesday the 5th, Thursday the
+6th, Tuesday the 7th, Sunday the 8th. Because it is a fraction of the actual
+daylight, it is only about 1½ hours long and moves with the seasons and
+the place.</p>
+<h3 id="g-other-words">Other words</h3>
+<p><strong>Tithi Pravesha.</strong> The lunar birthday: the moment each year when the Sun
+and Moon return to the same angle (your birth tithi) while the Sun is back
+in the rashi it was in when you were born. This project's Python app
+calculates it.</p>
+<p><strong>Muhurta.</strong> An auspicious window of time chosen from these readings.</p>
+<!-- guide:end -->
+  </div>
+</dialog>
 
 <script src="astro.js"></script>
 <script>
@@ -301,7 +927,14 @@ body.face-only .clock{max-width:min(98vw,98vh)}
   const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
   const fmtWhen = (ms, now) => ms == null ? "—" :
     sameDay(ms, now) ? fmtT(ms) : new Date(ms).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) + ", " + fmtT(ms);
-  const row = (k, v, t) => `<div class="r"><span>${k}</span><span><b>${esc(v)}</b>${t ? ` <small>${esc(t)}</small>` : ""}</span></div>`;
+  const SEC = {
+    Nakshatra: "outer-ring-nakshatras-and-padas", Rashi: "middle-ring-rashis", Sankramana: "middle-ring-rashis",
+    Tithi: "centre-wheel-tithi-and-paksha", Masa: "inner-ring-masas", Lagna: "sky-ring-horizon-and-lagna",
+    Suryodaya: "sky-ring-horizon-and-lagna", Chandrodaya: "sky-ring-horizon-and-lagna",
+    Vara: "day-table-the-five-limbs", Yoga: "day-table-the-five-limbs", Karana: "day-table-the-five-limbs",
+    "Rahu Kaal": "day-table-the-five-limbs",
+  };
+  const row = (k, v, t) => `<div class="r"><span>${SEC[k] ? `<a href="#g-${SEC[k]}">${k}</a>` : k}</span><span><b>${esc(v)}</b>${t ? ` <small>${esc(t)}</small>` : ""}</span></div>`;
 
   function drawText(p, now) {
     $("lPlace").textContent = place.name;
@@ -377,6 +1010,26 @@ body.face-only .clock{max-width:min(98vw,98vh)}
   });
   $("nowBtn").addEventListener("click", () => { offset = 0; $("msg").textContent = ""; P = null; tick(); });
   $("clock").addEventListener("click", () => document.body.classList.toggle("face-only"));
+
+  // ── in-page guide ──
+  const guide = $("guide");
+  function openGuide(id) {
+    if (!guide.open) { if (guide.showModal) guide.showModal(); else guide.setAttribute("open", ""); }
+    const target = id && document.getElementById(id);
+    $("gbody").scrollTop = target ? target.offsetTop - $("gbody").offsetTop - 8 : 0;
+  }
+  const closeGuide = () => { if (guide.close) guide.close(); else guide.removeAttribute("open"); };
+  $("openGuide").addEventListener("click", () => openGuide());
+  $("closeGuide").addEventListener("click", closeGuide);
+  $("lcd").addEventListener("click", () => openGuide("g-panel-year-and-season"));
+  guide.addEventListener("click", (ev) => { if (ev.target === guide) closeGuide(); });
+  document.addEventListener("click", (ev) => {
+    const a = ev.target.closest && ev.target.closest('a[href^="#g-"]');
+    if (!a) return;
+    ev.preventDefault();
+    openGuide(a.getAttribute("href").slice(1));
+  });
+  if (location.hash === "#how-to-read") openGuide();
 
   applyPlace(place);
   setInterval(tick, 1000);

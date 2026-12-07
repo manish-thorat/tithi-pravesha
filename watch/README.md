@@ -30,6 +30,12 @@ Tap the dial to hide everything else and use it as a full-screen clock.
 Use "Show another moment" to see the clock at any date and time. Every
 term on the clock is explained in the [glossary](#glossary) below.
 
+The same guide is built into the page: press **How to read this clock**
+under the dial, tap any label in the table (Nakshatra, Lagna, Karana...), or
+tap the LCD panel to jump to the matching explanation. After editing the
+glossary here, run `python3 build_guide.py` (needs `pip install markdown`)
+to copy it into `index.html`.
+
 ## How to read the clock
 
 Example: Pittsburgh, 25 July 2026, 6:32 pm.
