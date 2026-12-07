@@ -122,3 +122,5 @@ The [`watch/`](watch/) folder holds a live panchanga clock: open
 nakshatra, rashi and masa rings, a turning sky ring with the Lagna, and a
 tithi wheel, plus samvatsara, ritu, sunrise, moonrise and every limb's end
 time. It runs fully offline. See [watch/README.md](watch/README.md).
+
+**Live:** https://manish-thorat.github.io/tithi-watch/watch/
