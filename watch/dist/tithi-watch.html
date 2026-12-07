@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tithi Watch</title>
+<meta name="claude:search" content="A live panchanga clock: a square framed astrolabe dial with fixed rings of the 27 nakshatras with padas, the 12 rashis and the 12 lunar months, a turning sky ring marking East (Lagna) and West, and a turning tithi wheel aligned to the Sun. Sun and Moon hands point to their true positions. A "How to read this clock" button opens a built-in guide to every ring and term. Below the dial a small LCD-style panel shows time, place, samvatsara, ritu, masa and paksha, and a table lists nakshatra, rashi, tithi, sankranti, lagna, sunrise and moonrise.">
+<meta name="theme-color" content="#0B1430">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0iIzEzMUEzMCIvPjxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTgwIiBmaWxsPSJub25lIiBzdHJva2U9IiNGMkI0NDEiIHN0cm9rZS13aWR0aD0iMjAiLz48Y2lyY2xlIGN4PSIyNTYiIGN5PSI5NiIgcj0iMzQiIGZpbGw9IiNGMkI0NDEiLz48Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNzYiIHI9Ijk2IiBmaWxsPSIjRURFQUUwIi8+PGNpcmNsZSBjeD0iMjk2IiBjeT0iMjU2IiByPSI4OCIgZmlsbD0iIzEzMUEzMCIvPjwvc3ZnPgo=">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a wall instrument: calm, exact, ceremonial
+   IDEA   a brass-and-enamel panchanga clock: fixed sky rings, turning sky and tithi wheels, Sun and Moon hands
+   PICTURE the full square dial, live, filling the first screen
+   COLOUR and TYPE  enamel navy, gold leaf, pale day-sky blue, LCD cyan and green; Marcellus caps + Inter
+   LAYOUT  dial on top; LCD panel and Chandra/Surya/Sky table side by side below, stacked on phones; place and time controls last */
+:root{color-scheme:dark;--bg:#070D22;--navy:#0B1430;--ink:#EDEAE0;--dim:#A9AEC4;--gold:#D8B25A;--line:#2A3A72}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:980px;margin:0 auto;padding:12px 12px 48px}
+.clock{display:block;width:100%;max-width:min(940px,92vh);margin:0 auto;aspect-ratio:1;cursor:pointer}
+.clock text{font-family:Marcellus,Georgia,serif}
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;margin-top:16px;align-items:start}
+.lcd{background:#000;border:10px solid #1B1F2B;border-radius:6px;padding:10px 14px;font:15px/1.35 Inter,system-ui,sans-serif;box-shadow:inset 0 0 0 1px #333}
+.lcd .top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;border-bottom:1px solid #2b6;padding-bottom:6px;margin-bottom:6px}
+.lcd .time{color:#5EE0FF;font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lcd .date{color:#FFE55C;font-size:22px;text-align:right;white-space:nowrap}
+.lcd .place{color:#5EE0FF;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lcd .yr{color:#FFE55C;font-size:13px;text-align:right}
+.lcd .g{color:#8CFF7A}
+table.info{width:100%;border-collapse:collapse;border:1px solid var(--ink);font-size:14px}
+.info th{width:6.5em;text-align:left;font:600 15px Inter,system-ui,sans-serif;letter-spacing:.02em;padding:10px;border:1px solid var(--ink);vertical-align:top}
+.info td{padding:6px 10px;border:1px solid var(--ink)}
+.info .r{display:grid;grid-template-columns:7.4em minmax(0,1fr);gap:0 8px;padding:2px 0}
+.info .r span:first-child{color:var(--dim)}
+.info .r b{font-weight:600}
+.info .r small{color:var(--gold);white-space:nowrap}
+.ctl{margin-top:22px;display:grid;gap:10px}
+.ctl label{color:var(--dim);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+select,input,button{font:inherit;font-size:16px;color:var(--ink);background:#111A3C;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px}
+select{flex:1 1 220px}
+input.ll{width:8.5em}
+button{background:#B8862E;border-color:#B8862E;color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.msg{color:#E0604A;font-size:14px;min-height:1.2em}
+.note{color:var(--dim);font-size:13px;margin-top:18px}
+body.face-only .hide-face{display:none}
+body.face-only main{display:grid;place-items:center;min-height:100vh;padding:4px}
+body.face-only .clock{max-width:min(98vw,98vh)}
+.learn{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;margin-top:12px;color:var(--dim);font-size:14px}
+.learn button{display:inline-flex;align-items:center;gap:8px}
+.info a{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:var(--dim)}
+.info a:hover{color:var(--gold)}
+.lcd{cursor:pointer}
+dialog.guide{width:min(880px,100vw);max-width:100vw;height:min(100dvh,1000px);max-height:100dvh;margin:auto;padding:0;border:1px solid var(--line);border-radius:14px;background:#0E1736;color:var(--ink)}
+dialog.guide[open]{display:flex;flex-direction:column}
+dialog.guide::backdrop{background:rgba(3,6,18,.72)}
+.gh{flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px 8px;border-bottom:1px solid var(--line)}
+.gh h2{flex:1;margin:0;font:400 26px/1.1 Marcellus,Georgia,serif;color:var(--gold)}
+.gnav{flex:none;display:flex;gap:6px;overflow-x:auto;padding:8px 16px 10px;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.gnav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.gnav a:hover,.gnav a:focus-visible{border-color:var(--gold);color:var(--gold)}
+.gbody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 20px 40px;scroll-padding-top:12px;line-height:1.6}
+.gbody h2{font:400 28px/1.15 Marcellus,Georgia,serif;color:var(--gold);margin:28px 0 8px}
+.gbody h3{font:400 22px/1.2 Marcellus,Georgia,serif;margin:30px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.gbody p,.gbody li{max-width:70ch}
+.gbody strong{color:#FFE7A0;font-weight:600}
+.gbody .tw{overflow-x:auto;margin:12px 0}
+.gbody table{border-collapse:collapse;font-size:14px;min-width:100%}
+.gbody th,.gbody td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;white-space:nowrap}
+.gbody th{color:var(--dim);font-weight:600}
+@media(max-width:700px){dialog.guide{border-radius:0;height:100dvh}.gbody{padding:4px 14px 40px}}
+@media(max-width:700px){.below{grid-template-columns:minmax(0,1fr)}.info .r{grid-template-columns:6.6em minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+  <svg class="clock" id="clock" viewBox="0 0 1000 1000" role="img" aria-label="Panchanga clock dial">
+    <defs>
+      <radialGradient id="enamel" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#1E3478"/><stop offset="1" stop-color="#0E1A44"/></radialGradient>
+      <radialGradient id="hubG" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFE7A0"/><stop offset=".55" stop-color="#C9962E"/><stop offset="1" stop-color="#7A5512"/></radialGradient>
+      <radialGradient id="sunG"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".6" stop-color="#FFB627"/><stop offset="1" stop-color="#F26B1D"/></radialGradient>
+      <radialGradient id="dayG" cx="50%" cy="50%" r="50%"><stop offset=".75" stop-color="#C6DDF2"/><stop offset="1" stop-color="#E4F0FA"/></radialGradient>
+    </defs>
+    <rect width="1000" height="1000" fill="#0B1430"/>
+    <rect x="10" y="10" width="980" height="980" fill="none" stroke="#D8B25A" stroke-opacity=".45" stroke-width="2"/>
+    <g id="frame" fill="none" stroke="#D8B25A" stroke-opacity=".35"></g>
+    <g id="fixed"></g>
+    <g id="sky"></g>
+    <g id="tithi"></g>
+    <g id="hands"></g>
+    <circle cx="500" cy="500" r="70" fill="#14245A" stroke="#D8B25A" stroke-opacity=".6"/>
+    <circle cx="500" cy="500" r="30" fill="url(#hubG)"/>
+  </svg>
+
+  <div class="learn hide-face">
+    <button id="openGuide" type="button" aria-haspopup="dialog">How to read this clock</button>
+    <span>or tap any label in the table below</span>
+  </div>
+
+  <div class="below hide-face">
+    <div class="lcd" id="lcd" title="What do these mean?">
+      <div class="top">
+        <span class="time" id="lTime"></span><span class="date" id="lDate"></span>
+        <span class="place" id="lPlace"></span><span class="yr" id="lYear"></span>
+      </div>
+      <div class="g" id="lSam"></div>
+      <div class="g" id="lRitu"></div>
+      <div class="g" id="lMasa"></div>
+      <div class="g" id="lPaksha"></div>
+    </div>
+    <table class="info">
+      <tr><th><a href="#g-the-sky-underneath-it-all">Chandra</a></th><td id="iChandra"></td></tr>
+      <tr><th><a href="#g-the-sky-underneath-it-all">Surya</a></th><td id="iSurya"></td></tr>
+      <tr><th><a href="#g-sky-ring-horizon-and-lagna">Sky</a></th><td id="iSky"></td></tr>
+      <tr><th><a href="#g-day-table-the-five-limbs">Day</a></th><td id="iDay"></td></tr>
+    </table>
+  </div>
+
+  <section class="ctl hide-face" aria-label="Place and time">
+    <label for="city">Place (sets Lagna, sunrise, moonrise, vara and Rahu Kaal; the tithi is the same moment everywhere)</label>
+    <div class="row">
+      <select id="city"></select>
+      <button class="ghost" id="geo" type="button">Use my location</button>
+    </div>
+    <div class="row">
+      <input class="ll" id="lat" inputmode="decimal" aria-label="Latitude" placeholder="Latitude">
+      <input class="ll" id="lon" inputmode="decimal" aria-label="Longitude" placeholder="Longitude">
+      <button id="setLL" type="button">Set place</button>
+    </div>
+    <label for="when">Show another moment (the clock keeps running from it)</label>
+    <div class="row">
+      <input id="when" type="datetime-local" step="60">
+      <button id="setWhen" type="button">Go</button>
+      <button class="ghost" id="nowBtn" type="button">Now</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+  </section>
+
+  <p class="note hide-face">Tap the dial for full screen; "How to read this clock" explains every ring and term. The outer rings are fixed: nakshatras with padas, rashis
+    and masas, Mesha at the top. The sky ring turns once a day with East on the Lagna; the tithi wheel turns with
+    the Sun, so the Moon hand points at the current tithi. Lahiri ayanamsa, amanta months, times in this device's
+    time zone; checked against the Swiss Ephemeris to about a minute.</p>
+</main>
+
+<dialog class="guide" id="guide" aria-labelledby="guideTitle">
+  <div class="gh">
+    <h2 id="guideTitle">How to read this clock</h2>
+    <button class="ghost" id="closeGuide" type="button">Close</button>
+  </div>
+  <nav class="gnav" aria-label="Guide sections">
+    <a href="#g-how-to-read-the-clock">Reading it</a>
+    <a href="#g-the-sky-underneath-it-all">The sky</a>
+    <a href="#g-outer-ring-nakshatras-and-padas">Nakshatras</a>
+    <a href="#g-middle-ring-rashis">Rashis</a>
+    <a href="#g-inner-ring-masas">Masas</a>
+    <a href="#g-sky-ring-horizon-and-lagna">Lagna &amp; sky</a>
+    <a href="#g-centre-wheel-tithi-and-paksha">Tithi &amp; paksha</a>
+    <a href="#g-panel-year-and-season">Year &amp; season</a>
+    <a href="#g-day-table-the-five-limbs">Five limbs</a>
+    <a href="#g-other-words">Other words</a>
+  </nav>
+  <div class="gbody" id="gbody">
+<!-- guide:start -->
+<h2 id="g-how-to-read-the-clock">How to read the clock</h2>
+<p>Example: Pittsburgh, 25 July 2026, 6:32 pm.</p>
+<ol>
+<li><strong>Find the Moon hand</strong> on the outer rings. It points into <em>Jyeshtha</em>
+   nakshatra, pada 4, inside <em>Vrishchika</em> rashi. That is the Moon's
+   nakshatra and rashi.</li>
+<li><strong>Find the Sun hand.</strong> It points into <em>Pushya</em> nakshatra, in <em>Karka</em>
+   rashi. That is the Sun's position. The masa ring under it reads roughly
+   <em>Ashadha</em>, the current lunar month.</li>
+<li><strong>Read the tithi wheel.</strong> It turns with the Sun, so Amavasya always sits
+   on the Sun hand. Follow the Moon hand inward: it crosses <em>Dwadashi</em> on the
+   Shukla side, so the tithi is <strong>Shukla Dwadashi</strong>, the 12th day of the
+   bright half.</li>
+<li><strong>Read the sky ring.</strong> <em>West</em> sits next to the Sun, so the Sun is about to
+   set. <em>East</em> and the yellow <em>Lagna</em> tag point at early <em>Dhanu</em>: Dhanu is
+   rising.</li>
+<li><strong>Read the panel</strong> for the year name (<em>Parabhava Samvatsara</em>), the season
+   (<em>Grishma Ritu</em>), the month and the paksha.</li>
+</ol>
+<h2 id="g-glossary">Glossary</h2>
+<h3 id="g-the-sky-underneath-it-all">The sky underneath it all</h3>
+<p><strong>Ecliptic.</strong> The Sun's yearly path through the stars. The Moon and planets
+travel close to it. Every ring on the dial is this one circle, divided in
+different ways. Positions on it are measured in degrees, 0° to 360°, which
+astrologers call <em>longitude</em>.</p>
+<p><strong>Sidereal (nirayana) zodiac.</strong> Indian astronomy measures the ecliptic from
+a fixed star point, so a rashi always lines up with the same stars. Western
+astrology uses the <em>tropical</em> zodiac, measured from the spring equinox, which
+slowly drifts against the stars.</p>
+<p><strong>Ayanamsa.</strong> The gap between the two zodiacs, about 24° in 2026, growing
+about 50 arc-seconds a year. The clock uses the <strong>Lahiri (Chitrapaksha)</strong>
+ayanamsa, India's official standard. It is why the Sun enters sidereal Mesha
+around 14 April, not 21 March.</p>
+<p><strong>Surya.</strong> The Sun: the yellow hand with the sun disc.</p>
+<p><strong>Chandra.</strong> The Moon: the hand with the moon ball. The ball shows the
+Moon's real phase, lit on the right while waxing and on the left while
+waning (as seen from the northern hemisphere).</p>
+<h3 id="g-outer-ring-nakshatras-and-padas">Outer ring: nakshatras and padas</h3>
+<p><strong>Nakshatra</strong> (lunar mansion). The ecliptic cut into 27 equal parts of
+13°20′. The Moon crosses about one a day, so the nakshatra mostly describes
+the Moon: <em>the</em> nakshatra of a day or a birth (janma nakshatra) is the one
+the Moon is in. Each is named after a star or star group inside it, for
+example Rohini (Aldebaran), Krittika (the Pleiades) or Chitra (Spica).</p>
+<p><strong>Pada</strong> (quarter). Each nakshatra splits into 4 padas of 3°20′, giving the
+108 small numbered cells on the gold band. Nine padas make one rashi, which
+is why the rashi borders fall in the middle of some nakshatras.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Nakshatra</th>
+<th>Starts at</th>
+<th>#</th>
+<th>Nakshatra</th>
+<th>Starts at</th>
+<th>#</th>
+<th>Nakshatra</th>
+<th>Starts at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Ashwini</td>
+<td>0°00′ Mesha</td>
+<td>10</td>
+<td>Magha</td>
+<td>0°00′ Simha</td>
+<td>19</td>
+<td>Mula</td>
+<td>0°00′ Dhanu</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Bharani</td>
+<td>13°20′ Mesha</td>
+<td>11</td>
+<td>Purva Phalguni</td>
+<td>13°20′ Simha</td>
+<td>20</td>
+<td>Purva Ashadha</td>
+<td>13°20′ Dhanu</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Krittika</td>
+<td>26°40′ Mesha</td>
+<td>12</td>
+<td>Uttara Phalguni</td>
+<td>26°40′ Simha</td>
+<td>21</td>
+<td>Uttara Ashadha</td>
+<td>26°40′ Dhanu</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Rohini</td>
+<td>10°00′ Vrishabha</td>
+<td>13</td>
+<td>Hasta</td>
+<td>10°00′ Kanya</td>
+<td>22</td>
+<td>Shravana</td>
+<td>10°00′ Makara</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Mrigashira</td>
+<td>23°20′ Vrishabha</td>
+<td>14</td>
+<td>Chitra</td>
+<td>23°20′ Kanya</td>
+<td>23</td>
+<td>Dhanishta</td>
+<td>23°20′ Makara</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Ardra</td>
+<td>6°40′ Mithuna</td>
+<td>15</td>
+<td>Swati</td>
+<td>6°40′ Tula</td>
+<td>24</td>
+<td>Shatabhisha</td>
+<td>6°40′ Kumbha</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Punarvasu</td>
+<td>20°00′ Mithuna</td>
+<td>16</td>
+<td>Vishakha</td>
+<td>20°00′ Tula</td>
+<td>25</td>
+<td>Purva Bhadrapada</td>
+<td>20°00′ Kumbha</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Pushya</td>
+<td>3°20′ Karka</td>
+<td>17</td>
+<td>Anuradha</td>
+<td>3°20′ Vrishchika</td>
+<td>26</td>
+<td>Uttara Bhadrapada</td>
+<td>3°20′ Mina</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Ashlesha</td>
+<td>16°40′ Karka</td>
+<td>18</td>
+<td>Jyeshtha</td>
+<td>16°40′ Vrishchika</td>
+<td>27</td>
+<td>Revati</td>
+<td>16°40′ Mina</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="g-middle-ring-rashis">Middle ring: rashis</h3>
+<p><strong>Rashi</strong> (sign). The ecliptic cut into 12 equal parts of 30°. "The Sun is in
+Karka" means the Sun's longitude is between 90° and 120°. The Sun spends about
+a month in each rashi; the Moon about 2¼ days.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Rashi</th>
+<th>Symbol</th>
+<th>Western name</th>
+<th>Sun is there (approx.)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mesha</td>
+<td>ram</td>
+<td>Aries</td>
+<td>14 Apr – 14 May</td>
+</tr>
+<tr>
+<td>Vrishabha</td>
+<td>bull</td>
+<td>Taurus</td>
+<td>15 May – 14 Jun</td>
+</tr>
+<tr>
+<td>Mithuna</td>
+<td>twins</td>
+<td>Gemini</td>
+<td>15 Jun – 16 Jul</td>
+</tr>
+<tr>
+<td>Karka</td>
+<td>crab</td>
+<td>Cancer</td>
+<td>16 Jul – 16 Aug</td>
+</tr>
+<tr>
+<td>Simha</td>
+<td>lion</td>
+<td>Leo</td>
+<td>17 Aug – 16 Sep</td>
+</tr>
+<tr>
+<td>Kanya</td>
+<td>maiden</td>
+<td>Virgo</td>
+<td>17 Sep – 16 Oct</td>
+</tr>
+<tr>
+<td>Tula</td>
+<td>scales</td>
+<td>Libra</td>
+<td>17 Oct – 15 Nov</td>
+</tr>
+<tr>
+<td>Vrishchika</td>
+<td>scorpion</td>
+<td>Scorpio</td>
+<td>16 Nov – 15 Dec</td>
+</tr>
+<tr>
+<td>Dhanu</td>
+<td>archer / bow</td>
+<td>Sagittarius</td>
+<td>16 Dec – 13 Jan</td>
+</tr>
+<tr>
+<td>Makara</td>
+<td>sea-creature</td>
+<td>Capricorn</td>
+<td>14 Jan – 12 Feb</td>
+</tr>
+<tr>
+<td>Kumbha</td>
+<td>water pot</td>
+<td>Aquarius</td>
+<td>13 Feb – 14 Mar</td>
+</tr>
+<tr>
+<td>Mina</td>
+<td>fishes</td>
+<td>Pisces</td>
+<td>15 Mar – 13 Apr</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Chandra rashi</strong> is the Moon's rashi (often called the <em>moon sign</em>);
+<strong>Surya rashi</strong> is the Sun's.</p>
+<p><strong>Sankramana / Sankranti.</strong> The moment the Sun moves into the next rashi.
+There are 12 a year. The best known is <em>Makara Sankranti</em>, around 14
+January. The table shows the next one.</p>
+<h3 id="g-inner-ring-masas">Inner ring: masas</h3>
+<p><strong>Masa</strong> (lunar month). The time from one new moon to the next, about 29.5
+days. A month is named after the rashi the Sun is in at the new moon that
+opens it: a new moon with the Sun in Mina opens Chaitra, one with the Sun in
+Mesha opens Vaishakha, and so on. On the dial each month name sits under the
+rashi the Sun mostly passes through during that month, so the Sun hand points
+at or near the current month.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Masa</th>
+<th>Roughly</th>
+<th>Masa</th>
+<th>Roughly</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chaitra</td>
+<td>Mar – Apr</td>
+<td>Ashwin (Ashwayuja)</td>
+<td>Sep – Oct</td>
+</tr>
+<tr>
+<td>Vaishakha</td>
+<td>Apr – May</td>
+<td>Kartika</td>
+<td>Oct – Nov</td>
+</tr>
+<tr>
+<td>Jyeshtha</td>
+<td>May – Jun</td>
+<td>Margashirsha</td>
+<td>Nov – Dec</td>
+</tr>
+<tr>
+<td>Ashadha</td>
+<td>Jun – Jul</td>
+<td>Pausha (Pushya)</td>
+<td>Dec – Jan</td>
+</tr>
+<tr>
+<td>Shravana</td>
+<td>Jul – Aug</td>
+<td>Magha</td>
+<td>Jan – Feb</td>
+</tr>
+<tr>
+<td>Bhadrapada</td>
+<td>Aug – Sep</td>
+<td>Phalguna</td>
+<td>Feb – Mar</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Amanta.</strong> Months that end at Amavasya (new moon). Used in Maharashtra,
+Gujarat, Karnataka, Andhra Pradesh, Telangana and much of the south, and by
+this clock.</p>
+<p><strong>Purnimanta.</strong> Months that end at Purnima (full moon), used in most of
+north India. The Krishna paksha (waning fortnight) gets the <em>next</em> month's
+name, so for half of every month the two systems' month names differ by one.
+The Shukla paksha names always agree.</p>
+<p><strong>Adhika masa</strong> (extra month). Twelve lunar months are about 11 days shorter
+than a solar year. When a lunar month passes with no sankranti in it, it is
+repeated as an <em>adhika</em> month, about once every 32½ months. That keeps the
+festivals in their seasons. The clock labels such a month "Adhika".</p>
+<h3 id="g-sky-ring-horizon-and-lagna">Sky ring: horizon and lagna</h3>
+<p><strong>Lagna</strong> (ascendant). The point of the ecliptic rising on the eastern
+horizon at this moment and place. Because the Earth turns, every rashi rises
+once a day, so the lagna moves round the whole zodiac in a day, about one
+rashi every two hours (faster or slower depending on the rashi and the
+latitude). It is the basis of a birth chart and of muhurta timing. Unlike the
+tithi it depends strongly on the place.</p>
+<p><strong>East and West.</strong> <em>East</em> marks the lagna; <em>West</em> marks the point setting
+opposite it (the descendant). The <strong>light half</strong> of the sky ring is the part
+of the zodiac above the horizon, the <strong>dark half</strong> the part below it. A Sun
+in the light half means daytime.</p>
+<p><strong>Suryodaya / Suryasta.</strong> Sunrise and sunset: when the top edge of the Sun
+touches the horizon, allowing for the atmosphere bending the light.</p>
+<p><strong>Chandrodaya / Chandrasta.</strong> Moonrise and moonset. The Moon rises about 50
+minutes later each day, so about once a month there is a calendar day with no
+moonrise; the table then says "none today".</p>
+<h3 id="g-centre-wheel-tithi-and-paksha">Centre wheel: tithi and paksha</h3>
+<p><strong>Tithi</strong> (lunar day). The Moon gains about 12° a day on the Sun. Each 12° of
+that gap is one tithi, 30 in a lunar month. Because the Moon's speed varies,
+a tithi lasts anywhere from about 19 to 26 hours, so it doesn't follow clock
+days. On the dial the tithi is simply the wedge the Moon hand is in. In a
+traditional calendar the tithi <em>of a day</em> is the one current at sunrise; the
+clock always shows the one current now.</p>
+<p><strong>Kshaya and vriddhi.</strong> Because tithis and solar days have different lengths,
+a tithi sometimes begins and ends between two sunrises and is "lost" from
+the calendar (<em>kshaya</em>), or spans two sunrises and is counted twice
+(<em>vriddhi</em>).</p>
+<p><strong>Paksha</strong> (fortnight). The 15 tithis of the waxing Moon form the <strong>Shukla
+paksha</strong> (bright half), ending at Purnima. The 15 tithis of the waning Moon
+form the <strong>Krishna paksha</strong> (dark half), ending at Amavasya. On the dial
+Shukla wedges are light, Krishna wedges dark.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Tithi</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Pratipada</td>
+<td>first</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Dwitiya</td>
+<td>second</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Tritiya</td>
+<td>third</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Chaturthi</td>
+<td>fourth (Ganesh Chaturthi, Sankashti)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Panchami</td>
+<td>fifth</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Shashthi</td>
+<td>sixth</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Saptami</td>
+<td>seventh</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Ashtami</td>
+<td>eighth (Janmashtami)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Navami</td>
+<td>ninth (Ram Navami)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Dashami</td>
+<td>tenth (Vijaya Dashami)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Ekadashi</td>
+<td>eleventh, a common fasting day</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Dwadashi</td>
+<td>twelfth</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Trayodashi</td>
+<td>thirteenth (Pradosh)</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Chaturdashi</td>
+<td>fourteenth</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>Purnima</strong> (Shukla)</td>
+<td>full moon, the open white circle on the dial</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>Amavasya</strong> (Krishna)</td>
+<td>new moon, the dark circle on the dial</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Purnima</strong> is when the Moon stands opposite the Sun (180°), <strong>Amavasya</strong>
+when the two line up (0°). That is why the Amavasya / Pratipada border always
+sits on the Sun hand.</p>
+<h3 id="g-panel-year-and-season">Panel: year and season</h3>
+<p><strong>Samvatsara</strong> (year name). Years run in a cycle of 60 names, Prabhava to
+Akshaya. The new year starts on Chaitra Shukla Pratipada, celebrated as Ugadi
+and Gudi Padwa. 2025–26 was <em>Vishvavasu</em>, 2026–27 is <em>Parabhava</em>, and
+2027–28 is <em>Plavanga</em>. The clock uses the reckoning of south and west India
+(as on the clock it is modelled on). The north Indian (Barhaspatya) count can
+give a different name for the same year.</p>
+<p><strong>Shaka year.</strong> The national calendar's year count, which turns over at the
+same moment: Shaka 1948 began in March 2026.</p>
+<p><strong>Ritu</strong> (season). Six seasons of two lunar months each:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Ritu</th>
+<th>Season</th>
+<th>Months</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vasanta</td>
+<td>spring</td>
+<td>Chaitra, Vaishakha</td>
+</tr>
+<tr>
+<td>Grishma</td>
+<td>summer</td>
+<td>Jyeshtha, Ashadha</td>
+</tr>
+<tr>
+<td>Varsha</td>
+<td>monsoon</td>
+<td>Shravana, Bhadrapada</td>
+</tr>
+<tr>
+<td>Sharad</td>
+<td>autumn</td>
+<td>Ashwin, Kartika</td>
+</tr>
+<tr>
+<td>Hemanta</td>
+<td>early winter</td>
+<td>Margashirsha, Pausha</td>
+</tr>
+<tr>
+<td>Shishira</td>
+<td>late winter</td>
+<td>Magha, Phalguna</td>
+</tr>
+</tbody>
+</table></div>
+<p>Some almanacs count ritus by the Sun's rashi instead, which can shift a
+season by up to a month.</p>
+<h3 id="g-day-table-the-five-limbs">Day table: the five limbs</h3>
+<p>A <strong>panchanga</strong> (<em>five limbs</em>) lists five readings for each day: tithi,
+vara, nakshatra, yoga and karana. Tithi and nakshatra are covered above.</p>
+<p><strong>Vara</strong> (weekday). Runs from one sunrise to the next, not midnight to
+midnight, so just after midnight the clock still shows the previous vara.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Vara</th>
+<th>Day</th>
+<th>Named for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ravivara</td>
+<td>Sunday</td>
+<td>Ravi, the Sun</td>
+</tr>
+<tr>
+<td>Somavara</td>
+<td>Monday</td>
+<td>Soma, the Moon</td>
+</tr>
+<tr>
+<td>Mangalavara</td>
+<td>Tuesday</td>
+<td>Mangala, Mars</td>
+</tr>
+<tr>
+<td>Budhavara</td>
+<td>Wednesday</td>
+<td>Budha, Mercury</td>
+</tr>
+<tr>
+<td>Guruvara</td>
+<td>Thursday</td>
+<td>Guru, Jupiter</td>
+</tr>
+<tr>
+<td>Shukravara</td>
+<td>Friday</td>
+<td>Shukra, Venus</td>
+</tr>
+<tr>
+<td>Shanivara</td>
+<td>Saturday</td>
+<td>Shani, Saturn</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Yoga.</strong> Add the Sun's and the Moon's longitudes and cut the total into 27
+parts of 13°20′. The 27 yogas are: Vishkambha, Priti, Ayushman, Saubhagya,
+Shobhana, Atiganda, Sukarma, Dhriti, Shula, Ganda, Vriddhi, Dhruva,
+Vyaghata, Harshana, Vajra, Siddhi, Vyatipata, Variyan, Parigha, Shiva,
+Siddha, Sadhya, Shubha, Shukla, Brahma, Indra and Vaidhriti. Vyatipata and
+Vaidhriti are traditionally avoided for new beginnings.</p>
+<p><strong>Karana.</strong> Half a tithi (6° of the Sun–Moon gap), 60 in a lunar month.
+Seven <em>movable</em> karanas (Bava, Balava, Kaulava, Taitila, Garaja, Vanija,
+Vishti) repeat eight times from Shukla Pratipada's second half to Krishna
+Chaturdashi's first half. Four <em>fixed</em> karanas fill the rest: Shakuni,
+Chatushpada and Naga at the end of the month, and Kimstughna in the first
+half of Shukla Pratipada. <strong>Vishti</strong>, also called <strong>Bhadra</strong>, is considered
+inauspicious.</p>
+<p><strong>Rahu Kaal.</strong> One eighth of the daytime (sunrise to sunset), traditionally
+avoided for starting new work. Which eighth depends on the weekday: Monday
+the 2nd, Saturday the 3rd, Friday the 4th, Wednesday the 5th, Thursday the
+6th, Tuesday the 7th, Sunday the 8th. Because it is a fraction of the actual
+daylight, it is only about 1½ hours long and moves with the seasons and
+the place.</p>
+<h3 id="g-other-words">Other words</h3>
+<p><strong>Tithi Pravesha.</strong> The lunar birthday: the moment each year when the Sun
+and Moon return to the same angle (your birth tithi) while the Sun is back
+in the rashi it was in when you were born. This project's Python app
+calculates it.</p>
+<p><strong>Muhurta.</strong> An auspicious window of time chosen from these readings.</p>
+<!-- guide:end -->
+  </div>
+</dialog>
+
+<script>
+/*
+ * Tithi Watch: astronomy and panchang engine
+ * ==========================================
+ * Self-contained JavaScript (no libraries, no network) that computes the
+ * live panchang the watch face shows:
+ *
+ *   tithi, paksha, nakshatra + pada, yoga, karana, vara, rashis of Sun
+ *   and Moon, amanta lunar month (with adhika detection), sunrise, sunset,
+ *   Rahu Kaal, Lagna, moonrise and moonset, Samvatsara and Ritu, and the
+ *   start and end time of every limb.
+ *
+ * Positions come from the classical analytic theories in Jean Meeus,
+ * "Astronomical Algorithms" (Sun: ch. 25, Moon: ch. 47 main terms).
+ * Sidereal positions use the Lahiri (Chitrapaksha) ayanamsa, the same
+ * ayanamsa the Python engine (PyJHora / Swiss Ephemeris) uses.
+ * Checked against the Swiss Ephemeris: tithi and nakshatra boundaries agree
+ * to within about a minute, sunrise and sunset to within about a minute.
+ *
+ * Works in the browser (window.Panchang) and in Node (require).
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.Panchang = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const D2R = Math.PI / 180;
+  const R2D = 180 / Math.PI;
+  const sin = (d) => Math.sin(d * D2R);
+  const cos = (d) => Math.cos(d * D2R);
+  const norm360 = (d) => ((d % 360) + 360) % 360;
+  const norm180 = (d) => { d = norm360(d); return d > 180 ? d - 360 : d; };
+
+  // ── Names ─────────────────────────────────────────────────────────────────
+  const TITHI = [
+    "Pratipada", "Dwitiya", "Tritiya", "Chaturthi", "Panchami",
+    "Shashthi", "Saptami", "Ashtami", "Navami", "Dashami",
+    "Ekadashi", "Dwadashi", "Trayodashi", "Chaturdashi", "Purnima",
+    "Pratipada", "Dwitiya", "Tritiya", "Chaturthi", "Panchami",
+    "Shashthi", "Saptami", "Ashtami", "Navami", "Dashami",
+    "Ekadashi", "Dwadashi", "Trayodashi", "Chaturdashi", "Amavasya",
+  ];
+  const NAKSHATRA = [
+    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra",
+    "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni",
+    "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha",
+    "Jyeshtha", "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana",
+    "Dhanishta", "Shatabhisha", "Purva Bhadrapada", "Uttara Bhadrapada",
+    "Revati",
+  ];
+  const YOGA = [
+    "Vishkambha", "Priti", "Ayushman", "Saubhagya", "Shobhana", "Atiganda",
+    "Sukarma", "Dhriti", "Shula", "Ganda", "Vriddhi", "Dhruva", "Vyaghata",
+    "Harshana", "Vajra", "Siddhi", "Vyatipata", "Variyan", "Parigha",
+    "Shiva", "Siddha", "Sadhya", "Shubha", "Shukla", "Brahma", "Indra",
+    "Vaidhriti",
+  ];
+  const KARANA_MOVABLE = ["Bava", "Balava", "Kaulava", "Taitila", "Garaja", "Vanija", "Vishti"];
+  const RASHI = [
+    "Mesha", "Vrishabha", "Mithuna", "Karka", "Simha", "Kanya",
+    "Tula", "Vrishchika", "Dhanu", "Makara", "Kumbha", "Mina",
+  ];
+  const VARA = [
+    "Ravivara", "Somavara", "Mangalavara", "Budhavara",
+    "Guruvara", "Shukravara", "Shanivara",
+  ];
+  const VARA_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const MASA = [
+    "Chaitra", "Vaishakha", "Jyeshtha", "Ashadha", "Shravana", "Bhadrapada",
+    "Ashwin", "Kartika", "Margashirsha", "Pausha", "Magha", "Phalguna",
+  ];
+  const SAMVATSARA = [
+    "Prabhava", "Vibhava", "Shukla", "Pramoda", "Prajapati", "Angirasa",
+    "Shrimukha", "Bhava", "Yuva", "Dhatu", "Ishvara", "Bahudhanya",
+    "Pramathi", "Vikrama", "Vrisha", "Chitrabhanu", "Svabhanu", "Tarana",
+    "Parthiva", "Vyaya", "Sarvajit", "Sarvadhari", "Virodhi", "Vikriti",
+    "Khara", "Nandana", "Vijaya", "Jaya", "Manmatha", "Durmukhi",
+    "Hevilambi", "Vilambi", "Vikari", "Sharvari", "Plava", "Shubhakrit",
+    "Shobhakrit", "Krodhi", "Vishvavasu", "Parabhava", "Plavanga", "Kilaka",
+    "Saumya", "Sadharana", "Virodhikrit", "Paridhavi", "Pramadi", "Ananda",
+    "Rakshasa", "Nala", "Pingala", "Kalayukti", "Siddharthi", "Raudra",
+    "Durmati", "Dundubhi", "Rudhirodgari", "Raktakshi", "Krodhana", "Akshaya",
+  ];
+  const RITU = ["Vasanta", "Grishma", "Varsha", "Sharad", "Hemanta", "Shishira"];
+  // Rahu Kaal: which eighth of the daytime (1-based), Sunday first.
+  const RAHU_PART = [8, 2, 7, 5, 6, 4, 3];
+
+  function karanaName(k) { // k = 0..59, half-tithi index from new moon
+    if (k === 0) return "Kimstughna";
+    if (k === 57) return "Shakuni";
+    if (k === 58) return "Chatushpada";
+    if (k === 59) return "Naga";
+    return KARANA_MOVABLE[(k - 1) % 7];
+  }
+
+  // ── Time ──────────────────────────────────────────────────────────────────
+  const msToJd = (ms) => ms / 86400000 + 2440587.5;   // UT Julian day
+  const jdToMs = (jd) => (jd - 2440587.5) * 86400000;
+
+  // Delta T (TT − UT) in seconds, Espenak & Meeus polynomials.
+  function deltaT(jd) {
+    const y = 2000 + (jd - 2451545) / 365.25;
+    if (y >= 2005 && y < 2050) {
+      const t = y - 2000;
+      return 62.92 + 0.32217 * t + 0.005589 * t * t;
+    }
+    if (y >= 1986 && y < 2005) {
+      const t = y - 2000;
+      return 63.86 + 0.3345 * t - 0.060374 * t * t + 0.0017275 * t ** 3 +
+        0.000651814 * t ** 4 + 0.00002373599 * t ** 5;
+    }
+    if (y >= 1961 && y < 1986) {
+      const t = y - 1975;
+      return 45.45 + 1.067 * t - t * t / 260 - t ** 3 / 718;
+    }
+    if (y >= 1941 && y < 1961) {
+      const t = y - 1950;
+      return 29.07 + 0.407 * t - t * t / 233 + t ** 3 / 2547;
+    }
+    if (y >= 2050 && y < 2150) {
+      return -20 + 32 * ((y - 1820) / 100) ** 2 - 0.5628 * (2150 - y);
+    }
+    const u = (y - 1820) / 100;
+    return -20 + 32 * u * u;
+  }
+
+  const centuriesTT = (jdUT) => (jdUT + deltaT(jdUT) / 86400 - 2451545) / 36525;
+
+  // ── Sun (Meeus ch. 25) ────────────────────────────────────────────────────
+  // Geometric true longitude corrected for aberration, mean equinox of date
+  // (no nutation). Accurate to ~0.01°.
+  function sunLongitude(T) {
+    const L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T;
+    const M = 357.52911 + 35999.05029 * T - 0.0001537 * T * T;
+    const C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * sin(M) +
+      (0.019993 - 0.000101 * T) * sin(2 * M) + 0.000289 * sin(3 * M);
+    return norm360(L0 + C - 0.00569);
+  }
+
+  // ── Moon (Meeus ch. 47, longitude terms of table 47.A) ───────────────────
+  // [D, M, M', F, coefficient in 1e-6 degrees]
+  const MOON_TERMS = [
+    [0, 0, 1, 0, 6288774], [2, 0, -1, 0, 1274027], [2, 0, 0, 0, 658314],
+    [0, 0, 2, 0, 213618], [0, 1, 0, 0, -185116], [0, 0, 0, 2, -114332],
+    [2, 0, -2, 0, 58793], [2, -1, -1, 0, 57066], [2, 0, 1, 0, 53322],
+    [2, -1, 0, 0, 45758], [0, 1, -1, 0, -40923], [1, 0, 0, 0, -34720],
+    [0, 1, 1, 0, -30383], [2, 0, 0, -2, 15327], [0, 0, 1, 2, -12528],
+    [0, 0, 1, -2, 10980], [4, 0, -1, 0, 10675], [0, 0, 3, 0, 10034],
+    [4, 0, -2, 0, 8548], [2, 1, -1, 0, -7888], [2, 1, 0, 0, -6766],
+    [1, 0, -1, 0, -5163], [1, 1, 0, 0, 4987], [2, -1, 1, 0, 4036],
+    [2, 0, 2, 0, 3994], [4, 0, 0, 0, 3861], [2, 0, -3, 0, 3665],
+    [0, 1, -2, 0, -2689], [2, 0, -1, 2, -2602], [2, -1, -2, 0, 2390],
+    [1, 0, 1, 0, -2348], [2, -2, 0, 0, 2236], [0, 1, 2, 0, -2120],
+    [0, 2, 0, 0, -2069], [2, -2, -1, 0, 2048], [2, 0, 1, -2, -1773],
+    [2, 0, 0, 2, -1595], [4, -1, -1, 0, 1215], [0, 0, 2, 2, -1110],
+    [3, 0, -1, 0, -892], [2, 1, 1, 0, -810], [4, -1, -2, 0, 759],
+    [0, 2, -1, 0, -713], [2, 2, -1, 0, -700], [2, 1, -2, 0, 691],
+    [2, -1, 0, -2, 596], [4, 0, 1, 0, 549], [0, 0, 4, 0, 537],
+    [4, -1, 0, 0, 520], [1, 0, -2, 0, -487], [2, 1, 0, -2, -399],
+    [0, 0, 2, -2, -381], [1, 1, 1, 0, 351], [3, 0, -2, 0, -340],
+    [4, 0, -3, 0, 330], [2, -1, 2, 0, 327], [0, 2, 1, 0, -323],
+    [1, 1, -1, 0, 299], [2, 0, 3, 0, 294],
+  ];
+
+  // Geocentric longitude, mean equinox of date (no nutation). ~10" accuracy.
+  function moonLongitude(T) {
+    const T2 = T * T, T3 = T2 * T, T4 = T3 * T;
+    const Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T2 + T3 / 538841 - T4 / 65194000;
+    const D = 297.8501921 + 445267.1114034 * T - 0.0018819 * T2 + T3 / 545868 - T4 / 113065000;
+    const M = 357.5291092 + 35999.0502909 * T - 0.0001536 * T2 + T3 / 24490000;
+    const Mp = 134.9633964 + 477198.8675055 * T + 0.0087414 * T2 + T3 / 69699 - T4 / 14712000;
+    const F = 93.272095 + 483202.0175233 * T - 0.0036539 * T2 - T3 / 3526000 + T4 / 863310000;
+    const A1 = 119.75 + 131.849 * T;
+    const A2 = 53.09 + 479264.29 * T;
+    const E = 1 - 0.002516 * T - 0.0000074 * T2;
+    let sl = 0;
+    for (const [d, m, mp, f, c] of MOON_TERMS) {
+      let term = c * sin(d * D + m * M + mp * Mp + f * F);
+      if (m === 1 || m === -1) term *= E;
+      else if (m === 2 || m === -2) term *= E * E;
+      sl += term;
+    }
+    sl += 3958 * sin(A1) + 1962 * sin(Lp - F) + 318 * sin(A2);
+    return norm360(Lp + sl / 1e6);
+  }
+
+  // Nutation in longitude (degrees), short series.
+  function nutationLon(T) {
+    const om = 125.04452 - 1934.136261 * T;
+    const L = 280.4665 + 36000.7698 * T;
+    const Lp = 218.3165 + 481267.8813 * T;
+    return (-17.2 * sin(om) - 1.32 * sin(2 * L) - 0.23 * sin(2 * Lp) + 0.21 * sin(2 * om)) / 3600;
+  }
+
+  // Moon's ecliptic latitude (Meeus table 47.B, main terms). ~0.01° accuracy.
+  // [D, M, M', F, coefficient in 1e-6 degrees]
+  const MOON_LAT_TERMS = [
+    [0, 0, 0, 1, 5128122], [0, 0, 1, 1, 280602], [0, 0, 1, -1, 277693],
+    [2, 0, 0, -1, 173237], [2, 0, -1, 1, 55413], [2, 0, -1, -1, 46271],
+    [2, 0, 0, 1, 32573], [0, 0, 2, 1, 17198], [2, 0, 1, -1, 9266],
+    [0, 0, 2, -1, 8822], [2, -1, 0, -1, 8216], [2, 0, -2, -1, 4324],
+    [2, 0, 1, 1, 4200], [2, 1, 0, -1, -3359], [2, -1, -1, 1, 2463],
+    [2, -1, 0, 1, 2211], [2, -1, -1, -1, 2065], [0, 1, -1, -1, -1870],
+    [4, 0, -1, -1, 1828], [0, 1, 0, 1, -1794], [0, 0, 0, 3, -1749],
+    [0, 1, -1, 1, -1565], [1, 0, 0, 1, -1491], [0, 1, 1, 1, -1475],
+    [0, 1, 1, -1, -1410], [0, 1, 0, -1, -1344], [1, 0, 0, -1, -1335],
+    [0, 0, 3, 1, 1107], [4, 0, 0, -1, 1021], [4, 0, -1, 1, 833],
+  ];
+
+  function moonLatitude(T) {
+    const T2 = T * T;
+    const Lp = 218.3164477 + 481267.88123421 * T;
+    const D = 297.8501921 + 445267.1114034 * T - 0.0018819 * T2;
+    const M = 357.5291092 + 35999.0502909 * T;
+    const Mp = 134.9633964 + 477198.8675055 * T + 0.0087414 * T2;
+    const F = 93.272095 + 483202.0175233 * T - 0.0036539 * T2;
+    const A1 = 119.75 + 131.849 * T;
+    const A3 = 313.45 + 481266.484 * T;
+    const E = 1 - 0.002516 * T - 0.0000074 * T2;
+    let sb = 0;
+    for (const [d, m, mp, f, c] of MOON_LAT_TERMS) {
+      let term = c * sin(d * D + m * M + mp * Mp + f * F);
+      if (m !== 0) term *= E;
+      sb += term;
+    }
+    sb += -2235 * sin(Lp) + 382 * sin(A3) + 175 * sin(A1 - F) + 175 * sin(A1 + F) +
+      127 * sin(Lp - Mp) - 115 * sin(Lp + Mp);
+    return sb / 1e6;
+  }
+
+  function trueObliquity(T) {
+    const om = 125.04452 - 1934.136261 * T;
+    return 23.439291 - 0.0130042 * T + 0.00256 * cos(om);
+  }
+
+  function eclToEq(lam, beta, eps) {
+    const ra = norm360(Math.atan2(sin(lam) * cos(eps) - Math.tan(beta * D2R) * sin(eps), cos(lam)) * R2D);
+    const dec = Math.asin(sin(beta) * cos(eps) + cos(beta) * sin(eps) * sin(lam)) * R2D;
+    return { ra, dec };
+  }
+
+  function moonEquatorial(jd) {
+    const T = centuriesTT(jd);
+    return eclToEq(moonLongitude(T) + nutationLon(T), moonLatitude(T), trueObliquity(T));
+  }
+
+  // Sidereal (Lahiri) ascendant, the Lagna, for a UT Julian day and place.
+  function ascendant(jd, lat, lon) {
+    const T = centuriesTT(jd);
+    const eps = trueObliquity(T);
+    const ramc = norm360(gmst(jd) + nutationLon(T) * cos(eps) + lon);
+    const asc = Math.atan2(cos(ramc), -(sin(ramc) * cos(eps) + Math.tan(lat * D2R) * sin(eps))) * R2D;
+    return norm360(asc - lahiriAyanamsa(T));
+  }
+
+  // Altitude (degrees) of a body with given RA/Dec at jd for a place.
+  function altitude(jd, ra, dec, lat, lon) {
+    const H = gmst(jd) + lon - ra;
+    return Math.asin(sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(H)) * R2D;
+  }
+
+  // Moonrise and moonset between jd0 and jd1 (upper limb, refraction and
+  // parallax: altitude +0.125°). Each is null if it doesn't happen.
+  function moonRiseSet(jd0, jd1, lat, lon) {
+    const h0 = 0.125;
+    const f = (jd) => { const q = moonEquatorial(jd); return altitude(jd, q.ra, q.dec, lat, lon) - h0; };
+    let rise = null, set = null;
+    const step = 1 / 24;
+    let a = jd0, fa = f(a);
+    while (a < jd1 && (rise === null || set === null)) {
+      const b = Math.min(a + step, jd1), fb = f(b);
+      if ((fa < 0) !== (fb < 0)) {
+        let lo = a, hi = b, flo = fa;
+        for (let i = 0; i < 30; i++) {
+          const mid = (lo + hi) / 2, fm = f(mid);
+          if ((fm < 0) === (flo < 0)) { lo = mid; flo = fm; } else hi = mid;
+        }
+        if (fa < 0 && rise === null) rise = (lo + hi) / 2;
+        if (fa >= 0 && set === null) set = (lo + hi) / 2;
+      }
+      a = b; fa = fb;
+    }
+    return { rise, set };
+  }
+
+  // ── Lahiri ayanamsa (mean, i.e. without nutation) ───────────────────────
+  // Value at J2000 matched to the Swiss Ephemeris SIDM_LAHIRI, carried
+  // forward with the IAU general precession in longitude.
+  function lahiriAyanamsa(T) {
+    return 23.857092 + (5028.796195 * T + 1.1054348 * T * T) / 3600;
+  }
+
+  // Sidereal (Lahiri) longitudes of Sun and Moon at a UT Julian day.
+  function siderealSunMoon(jd) {
+    const T = centuriesTT(jd);
+    const ay = lahiriAyanamsa(T);
+    return {
+      sun: norm360(sunLongitude(T) - ay),
+      moon: norm360(moonLongitude(T) - ay),
+    };
+  }
+
+  // ── The five-limb "angles" whose divisions define each limb ──────────────
+  const LIMBS = {
+    tithi: { span: 12, count: 30, angle: (p) => norm360(p.moon - p.sun), rate: 12.19 },
+    nakshatra: { span: 360 / 27, count: 27, angle: (p) => p.moon, rate: 13.18 },
+    yoga: { span: 360 / 27, count: 27, angle: (p) => norm360(p.moon + p.sun), rate: 14.16 },
+    karana: { span: 6, count: 60, angle: (p) => norm360(p.moon - p.sun), rate: 12.19 },
+    sunRashi: { span: 30, count: 12, angle: (p) => p.sun, rate: 0.9856 },
+    moonRashi: { span: 30, count: 12, angle: (p) => p.moon, rate: 13.18 },
+  };
+
+  // Find the UT Julian day near jdGuess where the limb's angle equals target.
+  function solveAngle(limb, target, jdGuess) {
+    let jd = jdGuess;
+    for (let i = 0; i < 30; i++) {
+      const a = limb.angle(siderealSunMoon(jd));
+      const diff = norm180(target - a);
+      // numerical rate (deg/day) over one hour
+      const a2 = limb.angle(siderealSunMoon(jd + 1 / 24));
+      let rate = norm180(a2 - a) * 24;
+      if (!(rate > 0.05)) rate = limb.rate;
+      const step = diff / rate;
+      jd += step;
+      if (Math.abs(step) < 1e-6) break; // < 0.1 s
+    }
+    return jd;
+  }
+
+  // Current division of a limb, plus when it started and when it ends.
+  function limbAt(name, jd, p) {
+    const limb = LIMBS[name];
+    const a = limb.angle(p || siderealSunMoon(jd));
+    const idx = Math.floor(a / limb.span) % limb.count;
+    const into = a - idx * limb.span;
+    const startTarget = idx * limb.span;
+    const endTarget = norm360((idx + 1) * limb.span);
+    const start = solveAngle(limb, startTarget, jd - into / limb.rate);
+    const end = solveAngle(limb, endTarget, jd + (limb.span - into) / limb.rate);
+    return { index: idx, fraction: into / limb.span, startJd: start, endJd: end };
+  }
+
+  // ── Sunrise / sunset ─────────────────────────────────────────────────────
+  function sunEquatorial(jd) {
+    const T = centuriesTT(jd);
+    const om = 125.04 - 1934.136 * T;
+    const lam = sunLongitude(T) + nutationLon(T);
+    const eps = 23.439291 - 0.0130042 * T + 0.00256 * cos(om);
+    const ra = norm360(Math.atan2(cos(eps) * sin(lam), cos(lam)) * R2D);
+    const dec = Math.asin(sin(eps) * sin(lam)) * R2D;
+    return { ra, dec };
+  }
+
+  function gmst(jd) {
+    const T = (jd - 2451545) / 36525;
+    return norm360(280.46061837 + 360.98564736629 * (jd - 2451545) +
+      0.000387933 * T * T - T * T * T / 38710000);
+  }
+
+  // Rise (sign = -1) or set (sign = +1) of the Sun's upper limb, with standard
+  // refraction (altitude −0.833°), nearest to jdGuess. Null if none that day.
+  function sunEvent(jdGuess, lat, lon, sign) {
+    const h0 = -0.8333;
+    let jd = jdGuess;
+    for (let i = 0; i < 10; i++) {
+      const { ra, dec } = sunEquatorial(jd);
+      const cosH = (sin(h0) - sin(lat) * sin(dec)) / (cos(lat) * cos(dec));
+      if (cosH < -1 || cosH > 1) return null; // midnight sun / polar night
+      const H0 = Math.acos(cosH) * R2D;
+      const lha = norm180(gmst(jd) + lon - ra);
+      const step = norm180(sign * H0 - lha) / 360.98564736629;
+      jd += step;
+      if (Math.abs(step) < 1e-6) break;
+    }
+    return jd;
+  }
+
+  // Sunrise and sunset for the local calendar date containing `ms`,
+  // using tzOffsetMin (minutes east of UTC) to define "local".
+  function sunTimesForLocalDate(ms, lat, lon, tzOffsetMin) {
+    const localMs = ms + tzOffsetMin * 60000;
+    const localMidnight = Math.floor(localMs / 86400000) * 86400000 - tzOffsetMin * 60000;
+    const noonJd = msToJd(localMidnight + 12 * 3600000 - (lon / 15 - tzOffsetMin / 60) * 3600000);
+    const rise = sunEvent(noonJd - 0.25, lat, lon, -1);
+    const set = sunEvent(noonJd + 0.25, lat, lon, +1);
+    return { rise, set, localMidnightMs: localMidnight };
+  }
+
+  // ── Lunar month (amanta) ────────────────────────────────────────────────
+  function newMoonBefore(jd) {
+    const el = LIMBS.tithi.angle(siderealSunMoon(jd));
+    return solveAngle(LIMBS.tithi, 0, jd - el / 12.19);
+  }
+
+  function lunarMonth(jd) {
+    const nm1 = newMoonBefore(jd);
+    const nm2 = solveAngle(LIMBS.tithi, 0, nm1 + 29.53);
+    const r1 = Math.floor(siderealSunMoon(nm1).sun / 30);
+    const r2 = Math.floor(siderealSunMoon(nm2).sun / 30);
+    // Month is named after the Sun's sign at the new moon that opens it:
+    // new moon with Sun in Mina opens Chaitra, Mesha opens Vaishakha, ...
+    const idx = (r1 + 1) % 12;
+    return { index: idx, name: MASA[idx], adhika: r1 === r2, startJd: nm1, endJd: nm2 };
+  }
+
+  // ── Full panchang for a moment and place ─────────────────────────────────
+  /**
+   * @param {number} ms          epoch milliseconds (Date.now())
+   * @param {number} lat         latitude, degrees north
+   * @param {number} lon         longitude, degrees east
+   * @param {number} tzOffsetMin minutes east of UTC (−new Date().getTimezoneOffset())
+   */
+  function compute(ms, lat, lon, tzOffsetMin) {
+    const jd = msToJd(ms);
+    const p = siderealSunMoon(jd);
+    const elong = norm360(p.moon - p.sun);
+
+    const t = limbAt("tithi", jd, p);
+    const n = limbAt("nakshatra", jd, p);
+    const y = limbAt("yoga", jd, p);
+    const k = limbAt("karana", jd, p);
+    const sr = limbAt("sunRashi", jd, p);
+    const mr = limbAt("moonRashi", jd, p);
+    const month = lunarMonth(jd);
+
+    // The Hindu day runs sunrise to sunrise.
+    let today = sunTimesForLocalDate(ms, lat, lon, tzOffsetMin);
+    let dayStartMs = today.localMidnightMs;
+    if (today.rise !== null && jd < today.rise) {
+      dayStartMs -= 86400000;
+      today = sunTimesForLocalDate(dayStartMs + 43200000, lat, lon, tzOffsetMin);
+    }
+    const tomorrow = sunTimesForLocalDate(dayStartMs + 86400000 + 43200000, lat, lon, tzOffsetMin);
+    const weekday = new Date(dayStartMs + tzOffsetMin * 60000).getUTCDay();
+
+    let rahu = null;
+    if (today.rise !== null && today.set !== null) {
+      const part = (today.set - today.rise) / 8;
+      const s = today.rise + (RAHU_PART[weekday] - 1) * part;
+      rahu = { start: jdToMs(s), end: jdToMs(s + part) };
+    }
+
+    const toMs = (x) => (x === null ? null : jdToMs(x));
+
+    // Moonrise / moonset during the current local calendar date.
+    const localMid = Math.floor((ms + tzOffsetMin * 60000) / 86400000) * 86400000 - tzOffsetMin * 60000;
+    const moonRS = moonRiseSet(msToJd(localMid), msToJd(localMid + 86400000), lat, lon);
+
+    // Samvatsara (60-year cycle) and Shaka year turn at Chaitra Shukla Pratipada.
+    const gMonth = new Date(ms + tzOffsetMin * 60000).getUTCMonth(); // 0 = January
+    const gYear = new Date(ms + tzOffsetMin * 60000).getUTCFullYear();
+    const shaka = gYear - (gMonth <= 3 && month.index >= 9 ? 79 : 78);
+    const samvatsara = SAMVATSARA[(((shaka - 1909) % 60) + 60) % 60];
+
+    const lagnaLon = ascendant(jd, lat, lon);
+    const tithiNum = t.index + 1;
+    return {
+      ms,
+      sun: p.sun,
+      moon: p.moon,
+      elongation: elong,
+      illumination: (1 - cos(elong)) / 2,
+      tithi: {
+        number: tithiNum,
+        inPaksha: ((tithiNum - 1) % 15) + 1,
+        name: TITHI[t.index],
+        paksha: tithiNum <= 15 ? "Shukla" : "Krishna",
+        fraction: t.fraction,
+        start: toMs(t.startJd), end: toMs(t.endJd),
+        next: TITHI[(t.index + 1) % 30],
+      },
+      nakshatra: {
+        number: n.index + 1,
+        name: NAKSHATRA[n.index],
+        pada: Math.floor(n.fraction * 4) + 1,
+        fraction: n.fraction,
+        start: toMs(n.startJd), end: toMs(n.endJd),
+        next: NAKSHATRA[(n.index + 1) % 27],
+      },
+      yoga: {
+        number: y.index + 1, name: YOGA[y.index], fraction: y.fraction,
+        start: toMs(y.startJd), end: toMs(y.endJd), next: YOGA[(y.index + 1) % 27],
+      },
+      karana: {
+        number: k.index + 1, name: karanaName(k.index), fraction: k.fraction,
+        start: toMs(k.startJd), end: toMs(k.endJd), next: karanaName((k.index + 1) % 60),
+      },
+      sunRashi: { name: RASHI[sr.index], index: sr.index, end: toMs(sr.endJd) },
+      moonRashi: { name: RASHI[mr.index], index: mr.index, end: toMs(mr.endJd) },
+      masa: { name: month.name, adhika: month.adhika, start: toMs(month.startJd), end: toMs(month.endJd) },
+      vara: { index: weekday, name: VARA[weekday], english: VARA_EN[weekday] },
+      sunrise: toMs(today.rise),
+      sunset: toMs(today.set),
+      nextSunrise: toMs(tomorrow.rise),
+      rahuKaal: rahu,
+      moonrise: toMs(moonRS.rise),
+      moonset: toMs(moonRS.set),
+      lagna: { lon: lagnaLon, rashi: RASHI[Math.floor(lagnaLon / 30)], degree: lagnaLon % 30 },
+      samvatsara: { name: samvatsara, shaka },
+      ritu: RITU[Math.floor(month.index / 2)],
+    };
+  }
+
+  return {
+    compute,
+    siderealSunMoon,
+    ascendant,
+    moonRiseSet,
+    moonLatitude,
+    centuriesTT,
+    sunTimesForLocalDate,
+    lahiriAyanamsa,
+    msToJd, jdToMs,
+    names: { TITHI, NAKSHATRA, YOGA, RASHI, VARA, VARA_EN, MASA, SAMVATSARA, RITU },
+  };
+});
+</script>
+<script>
+{
+  const CITIES = [
+    ["Ujjain", 23.1765, 75.7885], ["Mumbai", 19.076, 72.8777], ["Pune", 18.5204, 73.8567],
+    ["Delhi", 28.6139, 77.209], ["Kolkata", 22.5726, 88.3639], ["Chennai", 13.0827, 80.2707],
+    ["Bengaluru", 12.9716, 77.5946], ["Hyderabad", 17.385, 78.4867], ["Ahmedabad", 23.0225, 72.5714],
+    ["Varanasi", 25.3176, 82.9739], ["Kathmandu", 27.7172, 85.324], ["Colombo", 6.9271, 79.8612],
+    ["Dubai", 25.2048, 55.2708], ["Singapore", 1.3521, 103.8198], ["London", 51.5074, -0.1278],
+    ["Berlin", 52.52, 13.405], ["New York", 40.7128, -74.006], ["Pittsburgh", 40.4406, -79.9959],
+    ["Chicago", 41.8781, -87.6298], ["Houston", 29.7604, -95.3698], ["San Francisco", 37.7749, -122.4194],
+    ["Toronto", 43.6532, -79.3832], ["Sydney", -33.8688, 151.2093],
+  ];
+  const N = Panchang.names;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem("tithiWatchPlace")); } catch { return null; } },
+    set(v) { try { localStorage.setItem("tithiWatchPlace", JSON.stringify(v)); } catch {} },
+  };
+  let place = store.get() || { name: "Ujjain", lat: 23.1765, lon: 75.7885 };
+  let offset = 0; // ms added to the real clock when showing another moment
+
+  // ── geometry: Mesha at the top, longitudes increase clockwise ──
+  const C = 500;
+  const th = (lon) => lon - 30;                       // screen angle, clockwise from 12 o'clock
+  const pt = (r, a) => [+(C + r * Math.sin(a * Math.PI / 180)).toFixed(2), +(C - r * Math.cos(a * Math.PI / 180)).toFixed(2)];
+  function sector(r1, r2, a0, a1) {
+    const [x0, y0] = pt(r2, a0), [x1, y1] = pt(r2, a1), [x2, y2] = pt(r1, a1), [x3, y3] = pt(r1, a0);
+    const big = (((a1 - a0) % 360) + 360) % 360 > 180 ? 1 : 0;
+    return `M${x0} ${y0}A${r2} ${r2} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r1} ${r1} 0 ${big} 0 ${x3} ${y3}Z`;
+  }
+  const upright = (a) => { a = ((a % 360) + 360) % 360; return a > 90 && a < 270 ? a + 180 : a; };
+  // Tangential label (one or two lines) centred at radius r, angle a.
+  function tlabel(r, a, lines, size, fill, extra = "") {
+    const [x, y] = pt(r, a);
+    const gap = size * 1.05, y0 = -((lines.length - 1) * gap) / 2;
+    return `<text x="${x}" y="${y}" transform="rotate(${upright(a)} ${x} ${y})" text-anchor="middle" font-size="${size}" fill="${fill}" ${extra}>` +
+      lines.map((l, i) => `<tspan x="${x}" dy="${i === 0 ? y0 + size * 0.35 : gap}">${esc(l)}</tspan>`).join("") + "</text>";
+  }
+  // Radial label centred at radius r, angle a, kept readable.
+  function rlabel(r, a, text, size, fill) {
+    const [x, y] = pt(r, a), n = ((a % 360) + 360) % 360;
+    const rot = n < 180 ? a - 90 : a + 90;
+    return `<text x="${x}" y="${y}" transform="rotate(${rot} ${x} ${y})" text-anchor="middle" dominant-baseline="central" font-size="${size}" fill="${fill}">${esc(text)}</text>`;
+  }
+
+  const NAK_LINES = {
+    "Mrigashira": ["MRIGA-", "SHIRA"], "Punarvasu": ["PUNAR-", "VASU"], "Purva Phalguni": ["PURVA-", "PHALGUNI"],
+    "Uttara Phalguni": ["UTTARA-", "PHALGUNI"], "Anuradha": ["ANU-", "RADHA"], "Purva Ashadha": ["PURVA-", "ASHADHA"],
+    "Uttara Ashadha": ["UTTARA-", "ASHADHA"], "Dhanishta": ["DHANI-", "SHTA"], "Shatabhisha": ["SHATA-", "BHISHA"],
+    "Purva Bhadrapada": ["PURVA-", "BHADRA"], "Uttara Bhadrapada": ["UTTARA-", "BHADRA"],
+  };
+  const GLYPH = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"].map((g) => g + "︎");
+
+  // ── frame ornaments (drawn once) ──
+  $("frame").innerHTML = [[0, 0], [1000, 0], [0, 1000], [1000, 1000]].map(([cx, cy]) =>
+    [70, 92, 114].map((r) => `<circle cx="${cx}" cy="${cy}" r="${r}"/>`).join("") +
+    `<circle cx="${cx ? cx - 46 : 46}" cy="${cy ? cy - 46 : 46}" r="9" fill="#D8B25A" fill-opacity=".35"/>`).join("") +
+    `<path d="M30 500 L500 30 L970 500 L500 970Z" stroke-opacity=".18"/>`;
+
+  // ── fixed rings: nakshatra + pada, rashi, masa (redrawn when highlights change) ──
+  function drawFixed(p) {
+    const out = [];
+    out.push(`<circle cx="${C}" cy="${C}" r="472" fill="#0F1C48" stroke="#D8B25A" stroke-width="3"/>`);
+    const curNak = p.nakshatra.number - 1, curPada = curNak * 4 + p.nakshatra.pada - 1;
+    for (let i = 0; i < 27; i++) {
+      const a0 = th(i * 360 / 27), a1 = th((i + 1) * 360 / 27);
+      out.push(`<path d="${sector(398, 470, a0, a1)}" fill="${i === curNak ? "#2B4597" : i % 2 ? "#12204F" : "#0F1C48"}" stroke="#D8B25A" stroke-width="1.5"/>`);
+      const name = N.NAKSHATRA[i];
+      out.push(tlabel(434, (a0 + a1) / 2, NAK_LINES[name] || [name.toUpperCase()], 16, "#EDEAE0"));
+    }
+    out.push(`<circle cx="${C}" cy="${C}" r="398" fill="#C9A24A"/>`);
+    for (let j = 0; j < 108; j++) {
+      const a0 = th(j * 10 / 3), a1 = th((j + 1) * 10 / 3);
+      if (j === curPada) out.push(`<path d="${sector(382, 398, a0, a1)}" fill="#FFE7A0"/>`);
+      out.push(`<path d="${sector(382, 398, a0, a1)}" fill="none" stroke="#7A5512" stroke-width=".8"/>`);
+      const [x, y] = pt(390, (a0 + a1) / 2);
+      out.push(`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#1A1405" font-family="Inter,sans-serif">${(j % 4) + 1}</text>`);
+    }
+    out.push(`<circle cx="${C}" cy="${C}" r="382" fill="url(#enamel)"/>`);
+    for (let i = 0; i < 12; i++) {
+      const a0 = th(i * 30), a1 = th(i * 30 + 30), m = (a0 + a1) / 2;
+      out.push(`<path d="${sector(298, 382, a0, a1)}" fill="none" stroke="#D8B25A" stroke-width="2.5"/>`);
+      out.push(tlabel(357, m, [N.RASHI[i].toUpperCase()], 25, "#EDEAE0"));
+      out.push(tlabel(317, m, [GLYPH[i]], 34, "#D8B25A", 'font-family="Segoe UI Symbol,Noto Sans Symbols,DejaVu Sans,sans-serif"'));
+    }
+    out.push(`<circle cx="${C}" cy="${C}" r="298" fill="#0B1430" stroke="#D8B25A" stroke-width="2"/>`);
+    const masaIdx = N.MASA.indexOf(p.masa.name);
+    for (let i = 0; i < 12; i++) {
+      const m = th(i * 30 + 15);
+      if (i === masaIdx) out.push(`<path d="${sector(264, 296, m - 15, m + 15)}" fill="#2B4597"/>`);
+      out.push(tlabel(280, m, [N.MASA[i].toUpperCase()], 14, i === masaIdx ? "#FFE7A0" : "#C9CCDA"));
+    }
+    out.push(`<circle cx="${C}" cy="${C}" r="263" fill="none" stroke="#D8B25A" stroke-width="1.5"/>`);
+    $("fixed").innerHTML = out.join("");
+  }
+
+  // ── sky ring: above-horizon half light, East on the Lagna ──
+  function tag(r, a, txt, bg, w) {
+    const [x, y] = pt(r, a);
+    return `<g transform="rotate(${upright(a)} ${x} ${y})"><rect x="${x - w / 2}" y="${y - 12}" width="${w}" height="24" rx="3" fill="${bg}" stroke="#0B1430"/>` +
+      `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="15" fill="#0B1430" font-family="Inter,sans-serif" font-weight="600">${txt}</text></g>`;
+  }
+  function drawSky(p) {
+    const asc = th(p.lagna.lon), out = [];
+    out.push(`<path d="${sector(204, 262, asc - 180, asc)}" fill="url(#dayG)"/>`);
+    out.push(`<path d="${sector(204, 262, asc, asc + 180)}" fill="#3B5A92"/>`);
+    for (let s = 0; s < 14; s++) {
+      const a = asc + 22 + s * 10.5, r = 214 + ((s * 37) % 40);
+      const [x, y] = pt(r, a);
+      out.push(`<circle cx="${x}" cy="${y}" r="${s % 3 ? 1.4 : 2.2}" fill="#E8EEFF" fill-opacity=".8"/>`);
+    }
+    for (const a of [asc, asc + 180]) {
+      const [x0, y0] = pt(204, a), [x1, y1] = pt(262, a);
+      out.push(`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#0B1430" stroke-width="3"/>`);
+    }
+    out.push(tag(233, asc - 9, "EAST", "#EAF3FC", 60), tag(233, asc + 10, "LAGNA", "#FFD21F", 66), tag(233, asc + 171, "WEST", "#EAF3FC", 60));
+    const [ax, ay] = pt(266, asc), [bx, by] = pt(296, asc - 3), [cx2, cy2] = pt(296, asc + 3);
+    out.push(`<path d="M${ax} ${ay}L${bx} ${by}L${cx2} ${cy2}Z" fill="#FFD21F"/>`);
+    $("sky").innerHTML = out.join("");
+  }
+
+  // ── tithi wheel: Amavasya/Pratipada boundary on the Sun ──
+  function drawTithi(p) {
+    const s = th(p.sun), cur = p.tithi.number - 1, out = [];
+    out.push(`<circle cx="${C}" cy="${C}" r="202" fill="#0B1430"/>`);
+    for (let k = 0; k < 30; k++) {
+      const a0 = s + k * 12, a1 = a0 + 12, m = a0 + 6, shukla = k < 15;
+      const fill = k === cur ? "#F2C14E" : shukla ? "#DCE7F7" : "#22356F";
+      const ink = k === cur || shukla ? "#0B1430" : "#EDEAE0";
+      out.push(`<path d="${sector(100, 200, a0, a1)}" fill="${fill}" stroke="#0B1430" stroke-width="1.2"/>`);
+      out.push(rlabel(141, m, N.TITHI[k], 12.5, ink));
+      const num = (k % 15) + 1;
+      if (num === 15) {
+        const [x, y] = pt(189, m);
+        out.push(`<circle cx="${x}" cy="${y}" r="5" fill="${shukla ? "#fff" : "#0B1430"}" stroke="${shukla ? "#0B1430" : "#EDEAE0"}"/>`);
+      } else out.push(rlabel(190, m, String(num), 11, ink));
+    }
+    out.push(`<circle cx="${C}" cy="${C}" r="100" fill="#F4F6FB"/>`);
+    for (const [centre, txt, col, id] of [[s + 90, "Shukla Paksha", "#B3261E", "pkS"], [s + 270, "Krishna Paksha", "#0B1430", "pkK"]]) {
+      const n = ((centre % 360) + 360) % 360, lower = n > 90 && n < 270, r = 86;
+      const [x0, y0] = pt(r, lower ? centre + 55 : centre - 55), [x1, y1] = pt(r, lower ? centre - 55 : centre + 55);
+      out.push(`<path id="${id}" d="M${x0} ${y0}A${r} ${r} 0 0 ${lower ? 0 : 1} ${x1} ${y1}" fill="none"/>` +
+        `<text font-size="15" fill="${col}" font-family="Inter,sans-serif" font-weight="600" dominant-baseline="central"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${txt}</textPath></text>`);
+    }
+    $("tithi").innerHTML = out.join("");
+  }
+
+  function phasePath(cx, cy, r, e) {
+    e = ((e % 360) + 360) % 360;
+    const rx = Math.abs(r * Math.cos(e * Math.PI / 180)).toFixed(2);
+    const top = `${cx} ${cy - r}`, bot = `${cx} ${cy + r}`;
+    if (e < 180) return `M${top}A${r} ${r} 0 0 1 ${bot}A${rx} ${r} 0 0 ${e < 90 ? 0 : 1} ${top}Z`;
+    return `M${top}A${r} ${r} 0 0 0 ${bot}A${rx} ${r} 0 0 ${e > 270 ? 1 : 0} ${top}Z`;
+  }
+  function hand(a, col) {
+    const [x0, y0] = pt(72, a), [x1, y1] = pt(452, a), [tx, ty] = pt(474, a), [lx, ly] = pt(448, a - 1.6), [rx, ry] = pt(448, a + 1.6);
+    return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#0B1430" stroke-width="7" stroke-opacity=".5"/>` +
+      `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${col}" stroke-width="4"/>` +
+      `<path d="M${tx} ${ty}L${lx} ${ly}L${rx} ${ry}Z" fill="${col}" stroke="#0B1430" stroke-width="1"/>`;
+  }
+  function drawHands(p) {
+    const sa = th(p.sun), ma = th(p.moon), out = [];
+    out.push(hand(sa, "#FFD21F"), hand(ma, "#F2F06A"));
+    const [sx, sy] = pt(233, sa), ray = (r, a) => `${(sx + r * Math.sin(a * Math.PI / 180)).toFixed(2)} ${(sy - r * Math.cos(a * Math.PI / 180)).toFixed(2)}`;
+    for (let i = 0; i < 12; i++) out.push(`<path d="M${ray(20, i * 30)}L${ray(31, i * 30 + 15)}L${ray(20, i * 30 + 30)}Z" fill="#F7931E"/>`);
+    out.push(`<circle cx="${sx}" cy="${sy}" r="21" fill="url(#sunG)"/>` +
+      `<text x="${sx}" y="${sy}" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#7A2E00" font-family="Inter,sans-serif" font-weight="600" transform="rotate(${upright(sa)} ${sx} ${sy})">SUN</text>`);
+    const gap = Math.abs(((p.elongation + 180) % 360) - 180);
+    const [mx, my] = pt(gap < 14 ? 300 : 233, ma);
+    out.push(`<circle cx="${mx}" cy="${my}" r="22" fill="#2A2F45" stroke="#EDEAE0" stroke-width="2"/>` +
+      `<path d="${phasePath(mx, my, 22, p.elongation)}" fill="#F7F7F2"/>` +
+      `<circle cx="${mx}" cy="${my}" r="22" fill="none" stroke="#9AA3B8" stroke-width="1"/>`);
+    $("hands").innerHTML = out.join("");
+  }
+
+  // ── text panels ──
+  const fmtT = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+  const fmtWhen = (ms, now) => ms == null ? "—" :
+    sameDay(ms, now) ? fmtT(ms) : new Date(ms).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) + ", " + fmtT(ms);
+  const SEC = {
+    Nakshatra: "outer-ring-nakshatras-and-padas", Rashi: "middle-ring-rashis", Sankramana: "middle-ring-rashis",
+    Tithi: "centre-wheel-tithi-and-paksha", Masa: "inner-ring-masas", Lagna: "sky-ring-horizon-and-lagna",
+    Suryodaya: "sky-ring-horizon-and-lagna", Chandrodaya: "sky-ring-horizon-and-lagna",
+    Vara: "day-table-the-five-limbs", Yoga: "day-table-the-five-limbs", Karana: "day-table-the-five-limbs",
+    "Rahu Kaal": "day-table-the-five-limbs",
+  };
+  const row = (k, v, t) => `<div class="r"><span>${SEC[k] ? `<a href="#g-${SEC[k]}">${k}</a>` : k}</span><span><b>${esc(v)}</b>${t ? ` <small>${esc(t)}</small>` : ""}</span></div>`;
+
+  function drawText(p, now) {
+    $("lPlace").textContent = place.name;
+    $("lYear").textContent = String(new Date(now).getFullYear());
+    $("lSam").textContent = `${p.samvatsara.name} Samvatsara`;
+    $("lRitu").textContent = `${p.ritu} Ritu`;
+    $("lMasa").textContent = `${p.masa.adhika ? "Adhika " : ""}${p.masa.name} Masa (Amanta)`;
+    $("lPaksha").textContent = `${p.tithi.paksha} Paksha · ${p.tithi.name}`;
+    $("iChandra").innerHTML =
+      row("Nakshatra", `${p.nakshatra.name} ${p.nakshatra.pada}`, `until ${fmtWhen(p.nakshatra.end, now)}`) +
+      row("Rashi", p.moonRashi.name, `until ${fmtWhen(p.moonRashi.end, now)}`) +
+      row("Tithi", `${p.tithi.paksha} ${p.tithi.name}`, `until ${fmtWhen(p.tithi.end, now)}`);
+    $("iSurya").innerHTML =
+      row("Masa", `${p.masa.adhika ? "Adhika " : ""}${p.masa.name}`, `until ${fmtWhen(p.masa.end, now)}`) +
+      row("Rashi", p.sunRashi.name, "") +
+      row("Sankramana", `into ${N.RASHI[(p.sunRashi.index + 1) % 12]}`, fmtWhen(p.sunRashi.end, now));
+    $("iSky").innerHTML =
+      row("Lagna", `${p.lagna.rashi} ${Math.floor(p.lagna.degree)}°`, "") +
+      row("Suryodaya", p.sunrise ? fmtT(p.sunrise) : "—", p.sunset ? `sets ${fmtT(p.sunset)}` : "") +
+      row("Chandrodaya", p.moonrise ? fmtT(p.moonrise) : "none today", p.moonset ? `sets ${fmtT(p.moonset)}` : "");
+    $("iDay").innerHTML =
+      row("Vara", p.vara.name, p.vara.english) +
+      row("Yoga", p.yoga.name, `until ${fmtWhen(p.yoga.end, now)}`) +
+      row("Karana", p.karana.name, `until ${fmtWhen(p.karana.end, now)}`) +
+      (p.rahuKaal ? row("Rahu Kaal", `${fmtT(p.rahuKaal.start)} – ${fmtT(p.rahuKaal.end)}`, "") : "");
+  }
+
+  let P = null, nextRefresh = 0, fixedKey = "";
+  function refresh(now) {
+    P = Panchang.compute(now, place.lat, place.lon, -new Date(now).getTimezoneOffset());
+    const key = `${P.nakshatra.number}/${P.nakshatra.pada}/${P.masa.name}`;
+    if (key !== fixedKey) { drawFixed(P); fixedKey = key; }
+    drawSky(P); drawTithi(P); drawHands(P); drawText(P, now);
+    nextRefresh = now + 20000;
+  }
+  function tick() {
+    const now = Date.now() + offset;
+    if (!P || now >= nextRefresh || now < P.ms) refresh(now);
+    $("lTime").textContent = new Date(now).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    $("lDate").textContent = new Date(now).toLocaleDateString([], { day: "numeric", month: "short" });
+  }
+
+  // ── controls ──
+  function applyPlace(p, msg) {
+    place = p; store.set(p);
+    $("lat").value = p.lat.toFixed(4); $("lon").value = p.lon.toFixed(4);
+    $("city").value = CITIES.some((c) => c[0] === p.name) ? p.name : "";
+    $("msg").textContent = msg || "";
+    P = null; tick();
+  }
+  $("city").innerHTML = `<option value="">Custom place</option>` + CITIES.map((c) => `<option>${esc(c[0])}</option>`).join("");
+  $("city").addEventListener("change", (ev) => {
+    const c = CITIES.find((x) => x[0] === ev.target.value);
+    if (c) applyPlace({ name: c[0], lat: c[1], lon: c[2] });
+  });
+  $("setLL").addEventListener("click", () => {
+    const lat = parseFloat($("lat").value), lon = parseFloat($("lon").value);
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) { $("msg").textContent = "Enter latitude −90 to 90 and longitude −180 to 180 (east positive)."; return; }
+    applyPlace({ name: `${lat.toFixed(2)}, ${lon.toFixed(2)}`, lat, lon });
+  });
+  $("geo").addEventListener("click", () => {
+    if (!navigator.geolocation) { $("msg").textContent = "Location isn't available here; pick a city or type coordinates."; return; }
+    $("msg").textContent = "Finding you…";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => applyPlace({ name: "My location", lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      () => { $("msg").textContent = "Location was blocked; pick a city or type coordinates."; },
+      { timeout: 10000, maximumAge: 3600000 });
+  });
+  $("setWhen").addEventListener("click", () => {
+    const t = new Date($("when").value).getTime(); // datetime-local parses as local time
+    if (isNaN(t)) { $("msg").textContent = "Pick a date and time first."; return; }
+    offset = t - Date.now(); $("msg").textContent = "Showing another moment. Press Now to return."; P = null; tick();
+  });
+  $("nowBtn").addEventListener("click", () => { offset = 0; $("msg").textContent = ""; P = null; tick(); });
+  $("clock").addEventListener("click", () => document.body.classList.toggle("face-only"));
+
+  // ── in-page guide ──
+  const guide = $("guide");
+  function openGuide(id) {
+    if (!guide.open) { if (guide.showModal) guide.showModal(); else guide.setAttribute("open", ""); }
+    const target = id && document.getElementById(id);
+    $("gbody").scrollTop = target ? target.offsetTop - $("gbody").offsetTop - 8 : 0;
+  }
+  const closeGuide = () => { if (guide.close) guide.close(); else guide.removeAttribute("open"); };
+  $("openGuide").addEventListener("click", () => openGuide());
+  $("closeGuide").addEventListener("click", closeGuide);
+  $("lcd").addEventListener("click", () => openGuide("g-panel-year-and-season"));
+  guide.addEventListener("click", (ev) => { if (ev.target === guide) closeGuide(); });
+  document.addEventListener("click", (ev) => {
+    const a = ev.target.closest && ev.target.closest('a[href^="#g-"]');
+    if (!a) return;
+    ev.preventDefault();
+    openGuide(a.getAttribute("href").slice(1));
+  });
+  if (location.hash === "#how-to-read") openGuide();
+
+  applyPlace(place);
+  setInterval(tick, 1000);
+}
+</script>
+</body>
+</html>

@@ -311,6 +311,14 @@ Open `index.html` in a browser. To install it on a phone home screen with
 offline support, serve the folder over HTTPS (for example GitHub Pages) and
 use the browser's "Add to Home Screen".
 
+**Share it as one file**
+
+`python3 build_single.py` writes `dist/tithi-watch.html`: the whole clock,
+engine and guide in a single file of about 70 KB. Send it by email, chat or
+USB; the other person opens it in a browser. It needs no internet (the
+decorative fonts fall back to built-in ones offline). Install-to-home-screen
+and offline caching only work on a website, not from a file.
+
 **Place**
 
 The tithi, nakshatra, yoga and karana are the same moment everywhere on
