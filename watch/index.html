@@ -4,118 +4,119 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tithi Watch</title>
-<meta name="claude:search" content="A live panchang watch face: a round dial showing the current tithi as the angle between Sun and Moon, with the Moon's phase, the time the tithi ends, and a countdown. Below the dial it lists nakshatra, yoga, karana, vara, lunar month, rashis, sunrise, sunset and Rahu Kaal for a chosen city. A Hindu calendar clock in a dark night-sky style.">
-<meta name="theme-color" content="#131A30">
+<meta name="claude:search" content="A live panchanga clock: a square framed astrolabe dial with fixed rings of the 27 nakshatras with padas, the 12 rashis and the 12 lunar months, a turning sky ring marking East (Lagna) and West, and a turning tithi wheel aligned to the Sun. Sun and Moon hands point to their true positions. Below it a small LCD-style panel shows time, place, samvatsara, ritu, masa and paksha, and a table lists nakshatra, rashi, tithi, sankranti, lagna, sunrise and moonrise.">
+<meta name="theme-color" content="#0B1430">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE  calm, nocturnal, precise: an instrument you glance at
-   IDEA   a brass astrolabe dial: the Sun fixed at the top, the Moon riding the 30-tithi bezel
-   PICTURE the round watch face itself, live, with the Moon's phase at its heart
-   COLOUR and TYPE  the Streamlit app's night #131A30, gold #F2B441, coral #E0604A, cream ink; Marcellus + Inter
-   LAYOUT  watch centred on top, hanging list of limbs with end times below, place picker at the foot */
-:root{color-scheme:dark;--bg:#131A30;--face:#1A2342;--ring:#222C52;--ink:#EDEAE0;--dim:#A9AEC4;--gold:#F2B441;--coral:#E0604A;--line:#2E3863}
+/* VOICE  a wall instrument: calm, exact, ceremonial
+   IDEA   a brass-and-enamel panchanga clock: fixed sky rings, turning sky and tithi wheels, Sun and Moon hands
+   PICTURE the full square dial, live, filling the first screen
+   COLOUR and TYPE  enamel navy, gold leaf, pale day-sky blue, LCD cyan and green; Marcellus caps + Inter
+   LAYOUT  dial on top; LCD panel and Chandra/Surya/Sky table side by side below, stacked on phones; place and time controls last */
+:root{color-scheme:dark;--bg:#070D22;--navy:#0B1430;--ink:#EDEAE0;--dim:#A9AEC4;--gold:#D8B25A;--line:#2A3A72}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
-h1{font:400 28px/1.1 Marcellus,Georgia,serif;margin:0;text-align:center}
-h1 em{font-style:normal;color:var(--gold)}
-.sub{color:var(--dim);font-size:14px;text-align:center;margin:4px 0 14px}
-.watch{width:min(100%,440px);aspect-ratio:1;margin:0 auto;display:block;cursor:pointer;border-radius:50%;
-  filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
-.watch text{font-family:Marcellus,Georgia,serif;fill:var(--ink)}
-.watch .sans{font-family:Inter,system-ui,sans-serif}
-.list{margin:22px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
-.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:12px 2px;border-bottom:1px solid var(--line);align-items:end}
-.list .k{color:var(--dim);font-size:13px;grid-column:1}
-.list .v{font-weight:600;font-size:17px;grid-column:1}
-.list .v small{font-weight:400;color:var(--dim);font-size:13px;margin-left:8px;display:inline-block}
-.list .t{grid-column:2;grid-row:1/3;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--gold);font-size:16px;text-align:right}
-.list .t small{display:block;color:var(--dim);font-size:13px}
-.bar{grid-column:1/3;margin-top:6px;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--gold);border-radius:2px}
-.place{margin-top:24px;display:grid;gap:10px}
-.place label{color:var(--dim);font-size:14px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:980px;margin:0 auto;padding:12px 12px 48px}
+.clock{display:block;width:100%;max-width:min(940px,92vh);margin:0 auto;aspect-ratio:1;cursor:pointer}
+.clock text{font-family:Marcellus,Georgia,serif}
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;margin-top:16px;align-items:start}
+.lcd{background:#000;border:10px solid #1B1F2B;border-radius:6px;padding:10px 14px;font:15px/1.35 Inter,system-ui,sans-serif;box-shadow:inset 0 0 0 1px #333}
+.lcd .top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;border-bottom:1px solid #2b6;padding-bottom:6px;margin-bottom:6px}
+.lcd .time{color:#5EE0FF;font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lcd .date{color:#FFE55C;font-size:22px;text-align:right;white-space:nowrap}
+.lcd .place{color:#5EE0FF;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lcd .yr{color:#FFE55C;font-size:13px;text-align:right}
+.lcd .g{color:#8CFF7A}
+table.info{width:100%;border-collapse:collapse;border:1px solid var(--ink);font-size:14px}
+.info th{width:6.5em;text-align:left;font:600 15px Inter,system-ui,sans-serif;letter-spacing:.02em;padding:10px;border:1px solid var(--ink);vertical-align:top}
+.info td{padding:6px 10px;border:1px solid var(--ink)}
+.info .r{display:grid;grid-template-columns:7.4em minmax(0,1fr);gap:0 8px;padding:2px 0}
+.info .r span:first-child{color:var(--dim)}
+.info .r b{font-weight:600}
+.info .r small{color:var(--gold);white-space:nowrap}
+.ctl{margin-top:22px;display:grid;gap:10px}
+.ctl label{color:var(--dim);font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
-select,input,button{font:inherit;font-size:16px;color:var(--ink);background:var(--face);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px}
+select,input,button{font:inherit;font-size:16px;color:var(--ink);background:#111A3C;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px}
 select{flex:1 1 220px}
-input{width:8.5em}
-button{background:var(--coral);border-color:var(--coral);color:#fff;font-weight:600;cursor:pointer}
+input.ll{width:8.5em}
+button{background:#B8862E;border-color:#B8862E;color:#fff;font-weight:600;cursor:pointer}
 button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.msg{color:#E0604A;font-size:14px;min-height:1.2em}
 .note{color:var(--dim);font-size:13px;margin-top:18px}
-.msg{color:var(--coral);font-size:14px;min-height:1.2em}
 body.face-only .hide-face{display:none}
-body.face-only main{display:grid;place-items:center;min-height:100vh;padding:8px}
-body.face-only .watch{width:min(96vw,96vh)}
+body.face-only main{display:grid;place-items:center;min-height:100vh;padding:4px}
+body.face-only .clock{max-width:min(98vw,98vh)}
+@media(max-width:700px){.below{grid-template-columns:minmax(0,1fr)}.info .r{grid-template-columns:6.6em minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <main>
-  <div class="hide-face">
-    <h1>Tithi <em>Watch</em></h1>
-    <p class="sub" id="where">Live panchang</p>
-  </div>
-
-  <svg class="watch" id="watch" viewBox="0 0 400 400" role="img" aria-label="Tithi watch face">
+  <svg class="clock" id="clock" viewBox="0 0 1000 1000" role="img" aria-label="Panchanga clock dial">
     <defs>
-      <radialGradient id="bez" cx="50%" cy="38%" r="70%">
-        <stop offset="0" stop-color="#2B3766"/><stop offset="1" stop-color="#151C36"/>
-      </radialGradient>
-      <radialGradient id="dial" cx="50%" cy="40%" r="65%">
-        <stop offset="0" stop-color="#202A50"/><stop offset="1" stop-color="#121830"/>
-      </radialGradient>
-      <radialGradient id="sunG"><stop offset="0" stop-color="#FFE29A"/><stop offset="1" stop-color="#F2B441"/></radialGradient>
+      <radialGradient id="enamel" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#1E3478"/><stop offset="1" stop-color="#0E1A44"/></radialGradient>
+      <radialGradient id="hubG" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFE7A0"/><stop offset=".55" stop-color="#C9962E"/><stop offset="1" stop-color="#7A5512"/></radialGradient>
+      <radialGradient id="sunG"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".6" stop-color="#FFB627"/><stop offset="1" stop-color="#F26B1D"/></radialGradient>
+      <radialGradient id="dayG" cx="50%" cy="50%" r="50%"><stop offset=".75" stop-color="#C6DDF2"/><stop offset="1" stop-color="#E4F0FA"/></radialGradient>
     </defs>
-    <circle cx="200" cy="200" r="198" fill="url(#bez)"/>
-    <circle cx="200" cy="200" r="196" fill="none" stroke="#F2B441" stroke-opacity=".55" stroke-width="1.5"/>
-    <g id="segs"></g>
-    <circle cx="200" cy="200" r="138" fill="url(#dial)" stroke="#F2B441" stroke-opacity=".35"/>
-    <g id="nums"></g>
-    <!-- tithi progress arc -->
-    <circle cx="200" cy="200" r="132" fill="none" stroke="#2E3863" stroke-width="4"/>
-    <circle id="prog" cx="200" cy="200" r="132" fill="none" stroke="#E0604A" stroke-width="4" stroke-linecap="round"
-      transform="rotate(-90 200 200)" stroke-dasharray="0 1000"/>
-    <!-- Sun fixed at the top: tithis are measured from it -->
-    <circle cx="200" cy="22" r="11" fill="url(#sunG)"/>
-    <g id="moonDot"><circle id="moonDotBg" r="10" fill="#1A2342" stroke="#EDEAE0" stroke-width="1.5"/>
-      <path id="moonDotLit" fill="#EDEAE0"/></g>
-
-    <text id="clock" x="200" y="106" text-anchor="middle" font-size="23" class="sans" style="font-variant-numeric:tabular-nums;font-weight:600"></text>
-    <text id="date" x="200" y="123" text-anchor="middle" font-size="12.5" fill-opacity=".7" class="sans"></text>
-    <circle cx="200" cy="162" r="25" fill="#0E1326"/>
-    <path id="phase" fill="#EDEAE0"/>
-    <circle cx="200" cy="162" r="25" fill="none" stroke="#EDEAE0" stroke-opacity=".35"/>
-    <text id="paksha" x="200" y="206" text-anchor="middle" font-size="13" fill="#F2B441" class="sans" style="font-weight:600"></text>
-    <text id="tname" x="200" y="236" text-anchor="middle" font-size="30"></text>
-    <text id="tend" x="200" y="258" text-anchor="middle" font-size="13" class="sans" fill-opacity=".85"></text>
-    <text id="tleft" x="200" y="281" text-anchor="middle" font-size="16" class="sans" fill="#E0604A" style="font-variant-numeric:tabular-nums;font-weight:600"></text>
-    <text id="nak" x="200" y="302" text-anchor="middle" font-size="12" class="sans" fill-opacity=".7"></text>
+    <rect width="1000" height="1000" fill="#0B1430"/>
+    <rect x="10" y="10" width="980" height="980" fill="none" stroke="#D8B25A" stroke-opacity=".45" stroke-width="2"/>
+    <g id="frame" fill="none" stroke="#D8B25A" stroke-opacity=".35"></g>
+    <g id="fixed"></g>
+    <g id="sky"></g>
+    <g id="tithi"></g>
+    <g id="hands"></g>
+    <circle cx="500" cy="500" r="70" fill="#14245A" stroke="#D8B25A" stroke-opacity=".6"/>
+    <circle cx="500" cy="500" r="30" fill="url(#hubG)"/>
   </svg>
 
-  <div class="hide-face">
-    <ul class="list" id="list"></ul>
-
-    <section class="place" aria-label="Place">
-      <label for="city">Place (sets sunrise, vara and Rahu Kaal; the tithi itself is the same everywhere)</label>
-      <div class="row">
-        <select id="city"></select>
-        <button class="ghost" id="geo" type="button">Use my location</button>
+  <div class="below hide-face">
+    <div class="lcd">
+      <div class="top">
+        <span class="time" id="lTime"></span><span class="date" id="lDate"></span>
+        <span class="place" id="lPlace"></span><span class="yr" id="lYear"></span>
       </div>
-      <div class="row">
-        <input id="lat" inputmode="decimal" aria-label="Latitude" placeholder="Latitude">
-        <input id="lon" inputmode="decimal" aria-label="Longitude" placeholder="Longitude">
-        <button id="setLL" type="button">Set</button>
-      </div>
-      <div class="msg" id="msg" role="status"></div>
-    </section>
-
-    <p class="note">Tap the watch for a full-screen face. Lahiri ayanamsa, amanta months,
-      times in this device's time zone. Positions from the analytic Sun and Moon theories
-      in Meeus, checked against the Swiss Ephemeris to about a minute.</p>
+      <div class="g" id="lSam"></div>
+      <div class="g" id="lRitu"></div>
+      <div class="g" id="lMasa"></div>
+      <div class="g" id="lPaksha"></div>
+    </div>
+    <table class="info">
+      <tr><th>Chandra</th><td id="iChandra"></td></tr>
+      <tr><th>Surya</th><td id="iSurya"></td></tr>
+      <tr><th>Sky</th><td id="iSky"></td></tr>
+      <tr><th>Day</th><td id="iDay"></td></tr>
+    </table>
   </div>
+
+  <section class="ctl hide-face" aria-label="Place and time">
+    <label for="city">Place (sets Lagna, sunrise, moonrise, vara and Rahu Kaal; the tithi is the same moment everywhere)</label>
+    <div class="row">
+      <select id="city"></select>
+      <button class="ghost" id="geo" type="button">Use my location</button>
+    </div>
+    <div class="row">
+      <input class="ll" id="lat" inputmode="decimal" aria-label="Latitude" placeholder="Latitude">
+      <input class="ll" id="lon" inputmode="decimal" aria-label="Longitude" placeholder="Longitude">
+      <button id="setLL" type="button">Set place</button>
+    </div>
+    <label for="when">Show another moment (the clock keeps running from it)</label>
+    <div class="row">
+      <input id="when" type="datetime-local" step="60">
+      <button id="setWhen" type="button">Go</button>
+      <button class="ghost" id="nowBtn" type="button">Now</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+  </section>
+
+  <p class="note hide-face">Tap the dial for full screen. The outer rings are fixed: nakshatras with padas, rashis
+    and masas, Mesha at the top. The sky ring turns once a day with East on the Lagna; the tithi wheel turns with
+    the Sun, so the Moon hand points at the current tithi. Lahiri ayanamsa, amanta months, times in this device's
+    time zone; checked against the Swiss Ephemeris to about a minute.</p>
 </main>
 
 <script src="astro.js"></script>
@@ -127,32 +128,146 @@ body.face-only .watch{width:min(96vw,96vh)}
     ["Bengaluru", 12.9716, 77.5946], ["Hyderabad", 17.385, 78.4867], ["Ahmedabad", 23.0225, 72.5714],
     ["Varanasi", 25.3176, 82.9739], ["Kathmandu", 27.7172, 85.324], ["Colombo", 6.9271, 79.8612],
     ["Dubai", 25.2048, 55.2708], ["Singapore", 1.3521, 103.8198], ["London", 51.5074, -0.1278],
-    ["Berlin", 52.52, 13.405], ["New York", 40.7128, -74.006], ["Chicago", 41.8781, -87.6298],
-    ["San Francisco", 37.7749, -122.4194], ["Toronto", 43.6532, -79.3832], ["Sydney", -33.8688, 151.2093],
+    ["Berlin", 52.52, 13.405], ["New York", 40.7128, -74.006], ["Pittsburgh", 40.4406, -79.9959],
+    ["Chicago", 41.8781, -87.6298], ["Houston", 29.7604, -95.3698], ["San Francisco", 37.7749, -122.4194],
+    ["Toronto", 43.6532, -79.3832], ["Sydney", -33.8688, 151.2093],
   ];
+  const N = Panchang.names;
   const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const store = {
     get() { try { return JSON.parse(localStorage.getItem("tithiWatchPlace")); } catch { return null; } },
     set(v) { try { localStorage.setItem("tithiWatchPlace", JSON.stringify(v)); } catch {} },
   };
   let place = store.get() || { name: "Ujjain", lat: 23.1765, lon: 75.7885 };
+  let offset = 0; // ms added to the real clock when showing another moment
 
-  // ── static dial: 30 tithi segments on the bezel, Sun at top, clockwise ──
-  const C = 200, R1 = 142, R2 = 190;
-  const pt = (r, deg) => [C + r * Math.sin(deg * Math.PI / 180), C - r * Math.cos(deg * Math.PI / 180)];
-  const seg = (a0, a1) => {
-    const [x0, y0] = pt(R2, a0), [x1, y1] = pt(R2, a1), [x2, y2] = pt(R1, a1), [x3, y3] = pt(R1, a0);
-    return `M${x0} ${y0}A${R2} ${R2} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${R1} ${R1} 0 0 0 ${x3} ${y3}Z`;
+  // ── geometry: Mesha at the top, longitudes increase clockwise ──
+  const C = 500;
+  const th = (lon) => lon - 30;                       // screen angle, clockwise from 12 o'clock
+  const pt = (r, a) => [+(C + r * Math.sin(a * Math.PI / 180)).toFixed(2), +(C - r * Math.cos(a * Math.PI / 180)).toFixed(2)];
+  function sector(r1, r2, a0, a1) {
+    const [x0, y0] = pt(r2, a0), [x1, y1] = pt(r2, a1), [x2, y2] = pt(r1, a1), [x3, y3] = pt(r1, a0);
+    const big = (((a1 - a0) % 360) + 360) % 360 > 180 ? 1 : 0;
+    return `M${x0} ${y0}A${r2} ${r2} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r1} ${r1} 0 ${big} 0 ${x3} ${y3}Z`;
+  }
+  const upright = (a) => { a = ((a % 360) + 360) % 360; return a > 90 && a < 270 ? a + 180 : a; };
+  // Tangential label (one or two lines) centred at radius r, angle a.
+  function tlabel(r, a, lines, size, fill, extra = "") {
+    const [x, y] = pt(r, a);
+    const gap = size * 1.05, y0 = -((lines.length - 1) * gap) / 2;
+    return `<text x="${x}" y="${y}" transform="rotate(${upright(a)} ${x} ${y})" text-anchor="middle" font-size="${size}" fill="${fill}" ${extra}>` +
+      lines.map((l, i) => `<tspan x="${x}" dy="${i === 0 ? y0 + size * 0.35 : gap}">${esc(l)}</tspan>`).join("") + "</text>";
+  }
+  // Radial label centred at radius r, angle a, kept readable.
+  function rlabel(r, a, text, size, fill) {
+    const [x, y] = pt(r, a), n = ((a % 360) + 360) % 360;
+    const rot = n < 180 ? a - 90 : a + 90;
+    return `<text x="${x}" y="${y}" transform="rotate(${rot} ${x} ${y})" text-anchor="middle" dominant-baseline="central" font-size="${size}" fill="${fill}">${esc(text)}</text>`;
+  }
+
+  const NAK_LINES = {
+    "Mrigashira": ["MRIGA-", "SHIRA"], "Punarvasu": ["PUNAR-", "VASU"], "Purva Phalguni": ["PURVA-", "PHALGUNI"],
+    "Uttara Phalguni": ["UTTARA-", "PHALGUNI"], "Anuradha": ["ANU-", "RADHA"], "Purva Ashadha": ["PURVA-", "ASHADHA"],
+    "Uttara Ashadha": ["UTTARA-", "ASHADHA"], "Dhanishta": ["DHANI-", "SHTA"], "Shatabhisha": ["SHATA-", "BHISHA"],
+    "Purva Bhadrapada": ["PURVA-", "BHADRA"], "Uttara Bhadrapada": ["UTTARA-", "BHADRA"],
   };
-  $("segs").innerHTML = Array.from({ length: 30 }, (_, i) =>
-    `<path id="s${i}" d="${seg(i * 12 + 0.6, i * 12 + 11.4)}" fill="${i < 15 ? "#2A3562" : "#192142"}"/>`).join("");
-  $("nums").innerHTML = Array.from({ length: 30 }, (_, i) => {
-    const n = (i % 15) + 1, [x, y] = pt(158, i * 12 + 6);
-    const label = i === 14 ? "P" : i === 29 ? "A" : n;
-    return `<text id="n${i}" x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="13" fill-opacity=".7">${label}</text>`;
-  }).join("");
+  const GLYPH = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"].map((g) => g + "︎");
 
-  // Lit part of a disc for a Sun–Moon angle e (degrees), waxing lit on the right.
+  // ── frame ornaments (drawn once) ──
+  $("frame").innerHTML = [[0, 0], [1000, 0], [0, 1000], [1000, 1000]].map(([cx, cy]) =>
+    [70, 92, 114].map((r) => `<circle cx="${cx}" cy="${cy}" r="${r}"/>`).join("") +
+    `<circle cx="${cx ? cx - 46 : 46}" cy="${cy ? cy - 46 : 46}" r="9" fill="#D8B25A" fill-opacity=".35"/>`).join("") +
+    `<path d="M30 500 L500 30 L970 500 L500 970Z" stroke-opacity=".18"/>`;
+
+  // ── fixed rings: nakshatra + pada, rashi, masa (redrawn when highlights change) ──
+  function drawFixed(p) {
+    const out = [];
+    out.push(`<circle cx="${C}" cy="${C}" r="472" fill="#0F1C48" stroke="#D8B25A" stroke-width="3"/>`);
+    const curNak = p.nakshatra.number - 1, curPada = curNak * 4 + p.nakshatra.pada - 1;
+    for (let i = 0; i < 27; i++) {
+      const a0 = th(i * 360 / 27), a1 = th((i + 1) * 360 / 27);
+      out.push(`<path d="${sector(398, 470, a0, a1)}" fill="${i === curNak ? "#2B4597" : i % 2 ? "#12204F" : "#0F1C48"}" stroke="#D8B25A" stroke-width="1.5"/>`);
+      const name = N.NAKSHATRA[i];
+      out.push(tlabel(434, (a0 + a1) / 2, NAK_LINES[name] || [name.toUpperCase()], 16, "#EDEAE0"));
+    }
+    out.push(`<circle cx="${C}" cy="${C}" r="398" fill="#C9A24A"/>`);
+    for (let j = 0; j < 108; j++) {
+      const a0 = th(j * 10 / 3), a1 = th((j + 1) * 10 / 3);
+      if (j === curPada) out.push(`<path d="${sector(382, 398, a0, a1)}" fill="#FFE7A0"/>`);
+      out.push(`<path d="${sector(382, 398, a0, a1)}" fill="none" stroke="#7A5512" stroke-width=".8"/>`);
+      const [x, y] = pt(390, (a0 + a1) / 2);
+      out.push(`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#1A1405" font-family="Inter,sans-serif">${(j % 4) + 1}</text>`);
+    }
+    out.push(`<circle cx="${C}" cy="${C}" r="382" fill="url(#enamel)"/>`);
+    for (let i = 0; i < 12; i++) {
+      const a0 = th(i * 30), a1 = th(i * 30 + 30), m = (a0 + a1) / 2;
+      out.push(`<path d="${sector(298, 382, a0, a1)}" fill="none" stroke="#D8B25A" stroke-width="2.5"/>`);
+      out.push(tlabel(357, m, [N.RASHI[i].toUpperCase()], 25, "#EDEAE0"));
+      out.push(tlabel(317, m, [GLYPH[i]], 34, "#D8B25A", 'font-family="Segoe UI Symbol,Noto Sans Symbols,DejaVu Sans,sans-serif"'));
+    }
+    out.push(`<circle cx="${C}" cy="${C}" r="298" fill="#0B1430" stroke="#D8B25A" stroke-width="2"/>`);
+    const masaIdx = N.MASA.indexOf(p.masa.name);
+    for (let i = 0; i < 12; i++) {
+      const m = th(i * 30 + 15);
+      if (i === masaIdx) out.push(`<path d="${sector(264, 296, m - 15, m + 15)}" fill="#2B4597"/>`);
+      out.push(tlabel(280, m, [N.MASA[i].toUpperCase()], 14, i === masaIdx ? "#FFE7A0" : "#C9CCDA"));
+    }
+    out.push(`<circle cx="${C}" cy="${C}" r="263" fill="none" stroke="#D8B25A" stroke-width="1.5"/>`);
+    $("fixed").innerHTML = out.join("");
+  }
+
+  // ── sky ring: above-horizon half light, East on the Lagna ──
+  function tag(r, a, txt, bg, w) {
+    const [x, y] = pt(r, a);
+    return `<g transform="rotate(${upright(a)} ${x} ${y})"><rect x="${x - w / 2}" y="${y - 12}" width="${w}" height="24" rx="3" fill="${bg}" stroke="#0B1430"/>` +
+      `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="15" fill="#0B1430" font-family="Inter,sans-serif" font-weight="600">${txt}</text></g>`;
+  }
+  function drawSky(p) {
+    const asc = th(p.lagna.lon), out = [];
+    out.push(`<path d="${sector(204, 262, asc - 180, asc)}" fill="url(#dayG)"/>`);
+    out.push(`<path d="${sector(204, 262, asc, asc + 180)}" fill="#3B5A92"/>`);
+    for (let s = 0; s < 14; s++) {
+      const a = asc + 22 + s * 10.5, r = 214 + ((s * 37) % 40);
+      const [x, y] = pt(r, a);
+      out.push(`<circle cx="${x}" cy="${y}" r="${s % 3 ? 1.4 : 2.2}" fill="#E8EEFF" fill-opacity=".8"/>`);
+    }
+    for (const a of [asc, asc + 180]) {
+      const [x0, y0] = pt(204, a), [x1, y1] = pt(262, a);
+      out.push(`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#0B1430" stroke-width="3"/>`);
+    }
+    out.push(tag(233, asc - 9, "EAST", "#EAF3FC", 60), tag(233, asc + 10, "LAGNA", "#FFD21F", 66), tag(233, asc + 171, "WEST", "#EAF3FC", 60));
+    const [ax, ay] = pt(266, asc), [bx, by] = pt(296, asc - 3), [cx2, cy2] = pt(296, asc + 3);
+    out.push(`<path d="M${ax} ${ay}L${bx} ${by}L${cx2} ${cy2}Z" fill="#FFD21F"/>`);
+    $("sky").innerHTML = out.join("");
+  }
+
+  // ── tithi wheel: Amavasya/Pratipada boundary on the Sun ──
+  function drawTithi(p) {
+    const s = th(p.sun), cur = p.tithi.number - 1, out = [];
+    out.push(`<circle cx="${C}" cy="${C}" r="202" fill="#0B1430"/>`);
+    for (let k = 0; k < 30; k++) {
+      const a0 = s + k * 12, a1 = a0 + 12, m = a0 + 6, shukla = k < 15;
+      const fill = k === cur ? "#F2C14E" : shukla ? "#DCE7F7" : "#22356F";
+      const ink = k === cur || shukla ? "#0B1430" : "#EDEAE0";
+      out.push(`<path d="${sector(100, 200, a0, a1)}" fill="${fill}" stroke="#0B1430" stroke-width="1.2"/>`);
+      out.push(rlabel(141, m, N.TITHI[k], 12.5, ink));
+      const num = (k % 15) + 1;
+      if (num === 15) {
+        const [x, y] = pt(189, m);
+        out.push(`<circle cx="${x}" cy="${y}" r="5" fill="${shukla ? "#fff" : "#0B1430"}" stroke="${shukla ? "#0B1430" : "#EDEAE0"}"/>`);
+      } else out.push(rlabel(190, m, String(num), 11, ink));
+    }
+    out.push(`<circle cx="${C}" cy="${C}" r="100" fill="#F4F6FB"/>`);
+    for (const [centre, txt, col, id] of [[s + 90, "Shukla Paksha", "#B3261E", "pkS"], [s + 270, "Krishna Paksha", "#0B1430", "pkK"]]) {
+      const n = ((centre % 360) + 360) % 360, lower = n > 90 && n < 270, r = 86;
+      const [x0, y0] = pt(r, lower ? centre + 55 : centre - 55), [x1, y1] = pt(r, lower ? centre - 55 : centre + 55);
+      out.push(`<path id="${id}" d="M${x0} ${y0}A${r} ${r} 0 0 ${lower ? 0 : 1} ${x1} ${y1}" fill="none"/>` +
+        `<text font-size="15" fill="${col}" font-family="Inter,sans-serif" font-weight="600" dominant-baseline="central"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${txt}</textPath></text>`);
+    }
+    $("tithi").innerHTML = out.join("");
+  }
+
   function phasePath(cx, cy, r, e) {
     e = ((e % 360) + 360) % 360;
     const rx = Math.abs(r * Math.cos(e * Math.PI / 180)).toFixed(2);
@@ -160,94 +275,84 @@ body.face-only .watch{width:min(96vw,96vh)}
     if (e < 180) return `M${top}A${r} ${r} 0 0 1 ${bot}A${rx} ${r} 0 0 ${e < 90 ? 0 : 1} ${top}Z`;
     return `M${top}A${r} ${r} 0 0 0 ${bot}A${rx} ${r} 0 0 ${e > 270 ? 1 : 0} ${top}Z`;
   }
+  function hand(a, col) {
+    const [x0, y0] = pt(72, a), [x1, y1] = pt(452, a), [tx, ty] = pt(474, a), [lx, ly] = pt(448, a - 1.6), [rx, ry] = pt(448, a + 1.6);
+    return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#0B1430" stroke-width="7" stroke-opacity=".5"/>` +
+      `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${col}" stroke-width="4"/>` +
+      `<path d="M${tx} ${ty}L${lx} ${ly}L${rx} ${ry}Z" fill="${col}" stroke="#0B1430" stroke-width="1"/>`;
+  }
+  function drawHands(p) {
+    const sa = th(p.sun), ma = th(p.moon), out = [];
+    out.push(hand(sa, "#FFD21F"), hand(ma, "#F2F06A"));
+    const [sx, sy] = pt(233, sa), ray = (r, a) => `${(sx + r * Math.sin(a * Math.PI / 180)).toFixed(2)} ${(sy - r * Math.cos(a * Math.PI / 180)).toFixed(2)}`;
+    for (let i = 0; i < 12; i++) out.push(`<path d="M${ray(20, i * 30)}L${ray(31, i * 30 + 15)}L${ray(20, i * 30 + 30)}Z" fill="#F7931E"/>`);
+    out.push(`<circle cx="${sx}" cy="${sy}" r="21" fill="url(#sunG)"/>` +
+      `<text x="${sx}" y="${sy}" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#7A2E00" font-family="Inter,sans-serif" font-weight="600" transform="rotate(${upright(sa)} ${sx} ${sy})">SUN</text>`);
+    const gap = Math.abs(((p.elongation + 180) % 360) - 180);
+    const [mx, my] = pt(gap < 14 ? 300 : 233, ma);
+    out.push(`<circle cx="${mx}" cy="${my}" r="22" fill="#2A2F45" stroke="#EDEAE0" stroke-width="2"/>` +
+      `<path d="${phasePath(mx, my, 22, p.elongation)}" fill="#F7F7F2"/>` +
+      `<circle cx="${mx}" cy="${my}" r="22" fill="none" stroke="#9AA3B8" stroke-width="1"/>`);
+    $("hands").innerHTML = out.join("");
+  }
 
-  const fmtT = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  // ── text panels ──
+  const fmtT = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
   const fmtWhen = (ms, now) => ms == null ? "—" :
-    sameDay(ms, now) ? fmtT(ms) : new Date(ms).toLocaleDateString([], { weekday: "short" }) + " " + fmtT(ms);
-  const fmtLeft = (d) => {
-    const s = Math.max(0, Math.floor(d / 1000));
-    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = s % 60;
-    return `${h}h ${String(m).padStart(2, "0")}m ${String(ss).padStart(2, "0")}s`;
-  };
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    sameDay(ms, now) ? fmtT(ms) : new Date(ms).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) + ", " + fmtT(ms);
+  const row = (k, v, t) => `<div class="r"><span>${k}</span><span><b>${esc(v)}</b>${t ? ` <small>${esc(t)}</small>` : ""}</span></div>`;
 
-  let P = null, nextRefresh = 0, lastTithi = -1;
+  function drawText(p, now) {
+    $("lPlace").textContent = place.name;
+    $("lYear").textContent = String(new Date(now).getFullYear());
+    $("lSam").textContent = `${p.samvatsara.name} Samvatsara`;
+    $("lRitu").textContent = `${p.ritu} Ritu`;
+    $("lMasa").textContent = `${p.masa.adhika ? "Adhika " : ""}${p.masa.name} Masa (Amanta)`;
+    $("lPaksha").textContent = `${p.tithi.paksha} Paksha · ${p.tithi.name}`;
+    $("iChandra").innerHTML =
+      row("Nakshatra", `${p.nakshatra.name} ${p.nakshatra.pada}`, `until ${fmtWhen(p.nakshatra.end, now)}`) +
+      row("Rashi", p.moonRashi.name, `until ${fmtWhen(p.moonRashi.end, now)}`) +
+      row("Tithi", `${p.tithi.paksha} ${p.tithi.name}`, `until ${fmtWhen(p.tithi.end, now)}`);
+    $("iSurya").innerHTML =
+      row("Masa", `${p.masa.adhika ? "Adhika " : ""}${p.masa.name}`, `until ${fmtWhen(p.masa.end, now)}`) +
+      row("Rashi", p.sunRashi.name, "") +
+      row("Sankramana", `into ${N.RASHI[(p.sunRashi.index + 1) % 12]}`, fmtWhen(p.sunRashi.end, now));
+    $("iSky").innerHTML =
+      row("Lagna", `${p.lagna.rashi} ${Math.floor(p.lagna.degree)}°`, "") +
+      row("Suryodaya", p.sunrise ? fmtT(p.sunrise) : "—", p.sunset ? `sets ${fmtT(p.sunset)}` : "") +
+      row("Chandrodaya", p.moonrise ? fmtT(p.moonrise) : "none today", p.moonset ? `sets ${fmtT(p.moonset)}` : "");
+    $("iDay").innerHTML =
+      row("Vara", p.vara.name, p.vara.english) +
+      row("Yoga", p.yoga.name, `until ${fmtWhen(p.yoga.end, now)}`) +
+      row("Karana", p.karana.name, `until ${fmtWhen(p.karana.end, now)}`) +
+      (p.rahuKaal ? row("Rahu Kaal", `${fmtT(p.rahuKaal.start)} – ${fmtT(p.rahuKaal.end)}`, "") : "");
+  }
 
-  function recompute(now) {
+  let P = null, nextRefresh = 0, fixedKey = "";
+  function refresh(now) {
     P = Panchang.compute(now, place.lat, place.lon, -new Date(now).getTimezoneOffset());
-    const ends = [P.tithi.end, P.nakshatra.end, P.yoga.end, P.karana.end, P.nextSunrise, P.sunset, P.sunrise]
-      .filter((t) => t && t > now);
-    nextRefresh = Math.min(now + 60000, ...ends.map((t) => t + 500));
-    renderList(now);
+    const key = `${P.nakshatra.number}/${P.nakshatra.pada}/${P.masa.name}`;
+    if (key !== fixedKey) { drawFixed(P); fixedKey = key; }
+    drawSky(P); drawTithi(P); drawHands(P); drawText(P, now);
+    nextRefresh = now + 20000;
   }
-
-  function renderList(now) {
-    const p = P, rows = [];
-    const limb = (k, name, extra, l) => rows.push(
-      `<li><span class="k">${k}</span><span class="v">${esc(name)}${extra ? `<small>${esc(extra)}</small>` : ""}</span>` +
-      `<span class="t">${fmtWhen(l.end, now)}<small>then ${esc(l.next)}</small></span>` +
-      `<span class="bar"><i style="width:${(l.fraction * 100).toFixed(1)}%"></i></span></li>`);
-    const plain = (k, name, extra, t, sub) => rows.push(
-      `<li><span class="k">${k}</span><span class="v">${esc(name)}${extra ? `<small>${esc(extra)}</small>` : ""}</span>` +
-      `<span class="t">${t}${sub ? `<small>${esc(sub)}</small>` : ""}</span></li>`);
-    limb("Tithi", `${p.tithi.paksha} ${p.tithi.name}`, `${p.tithi.number} of 30`, p.tithi);
-    limb("Nakshatra", p.nakshatra.name, `pada ${p.nakshatra.pada}`, p.nakshatra);
-    limb("Yoga", p.yoga.name, "", p.yoga);
-    limb("Karana", p.karana.name, "", p.karana);
-    plain("Vara", p.vara.name, p.vara.english, p.nextSunrise ? fmtWhen(p.nextSunrise, now) : "—", "until sunrise");
-    plain("Masa", (p.masa.adhika ? "Adhika " : "") + p.masa.name, "amanta", fmtWhen(p.masa.end, now), "new moon");
-    plain("Moon rashi", p.moonRashi.name, "", fmtWhen(p.moonRashi.end, now), "moves on");
-    plain("Sun rashi", p.sunRashi.name, "", new Date(p.sunRashi.end).toLocaleDateString([], { day: "numeric", month: "short" }), "sankranti");
-    plain("Sun", `rise ${p.sunrise ? fmtT(p.sunrise) : "—"} · set ${p.sunset ? fmtT(p.sunset) : "—"}`, "", "", "");
-    if (p.rahuKaal) plain("Rahu Kaal", `${fmtT(p.rahuKaal.start)} – ${fmtT(p.rahuKaal.end)}`,
-      now >= p.rahuKaal.start && now < p.rahuKaal.end ? "now" : "", "", "");
-    $("list").innerHTML = rows.join("");
-  }
-
   function tick() {
-    const now = Date.now();
-    if (!P || now >= nextRefresh) recompute(now);
-    const p = P, t = p.tithi;
-    // live Sun–Moon angle between refreshes (~12.2° per day)
-    const e = p.elongation + (now - p.ms) / 86400000 * 12.19;
-
-    $("clock").textContent = new Date(now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    $("date").textContent = new Date(now).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
-    $("paksha").textContent = `${p.masa.adhika ? "Adhika " : ""}${p.masa.name} · ${t.paksha} paksha`;
-    $("tname").textContent = t.name;
-    $("tend").textContent = `until ${fmtWhen(t.end, now)}, then ${t.next}`;
-    $("tleft").textContent = fmtLeft(t.end - now);
-    $("nak").textContent = `${p.nakshatra.name} · pada ${p.nakshatra.pada}`;
-    $("phase").setAttribute("d", phasePath(200, 162, 25, e));
-    const [mx, my] = pt(178, e);
-    $("moonDotBg").setAttribute("cx", mx); $("moonDotBg").setAttribute("cy", my);
-    $("moonDotLit").setAttribute("d", phasePath(mx, my, 10, e));
-    const frac = Math.min(1, Math.max(0, (now - t.start) / (t.end - t.start)));
-    $("prog").setAttribute("stroke-dasharray", `${(2 * Math.PI * 132 * frac).toFixed(1)} 1000`);
-    if (lastTithi !== t.number) {
-      for (let i = 0; i < 30; i++) {
-        const on = i === t.number - 1;
-        $("s" + i).setAttribute("fill", on ? "#F2B441" : i < 15 ? "#2A3562" : "#192142");
-        $("n" + i).setAttribute("fill", on ? "#131A30" : "#EDEAE0");
-        $("n" + i).setAttribute("fill-opacity", on ? "1" : ".7");
-      }
-      lastTithi = t.number;
-    }
-    if (Math.floor(now / 1000) % 15 === 0) renderList(now);
+    const now = Date.now() + offset;
+    if (!P || now >= nextRefresh || now < P.ms) refresh(now);
+    $("lTime").textContent = new Date(now).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    $("lDate").textContent = new Date(now).toLocaleDateString([], { day: "numeric", month: "short" });
   }
 
-  // ── place picker ──
+  // ── controls ──
   function applyPlace(p, msg) {
     place = p; store.set(p);
     $("lat").value = p.lat.toFixed(4); $("lon").value = p.lon.toFixed(4);
-    $("where").textContent = `Live panchang · ${p.name}`;
     $("city").value = CITIES.some((c) => c[0] === p.name) ? p.name : "";
     $("msg").textContent = msg || "";
     P = null; tick();
   }
-  $("city").innerHTML = `<option value="">Custom place</option>` +
-    CITIES.map((c) => `<option>${esc(c[0])}</option>`).join("");
+  $("city").innerHTML = `<option value="">Custom place</option>` + CITIES.map((c) => `<option>${esc(c[0])}</option>`).join("");
   $("city").addEventListener("change", (ev) => {
     const c = CITIES.find((x) => x[0] === ev.target.value);
     if (c) applyPlace({ name: c[0], lat: c[1], lon: c[2] });
@@ -265,13 +370,17 @@ body.face-only .watch{width:min(96vw,96vh)}
       () => { $("msg").textContent = "Location was blocked; pick a city or type coordinates."; },
       { timeout: 10000, maximumAge: 3600000 });
   });
-  $("watch").addEventListener("click", () => document.body.classList.toggle("face-only"));
+  $("setWhen").addEventListener("click", () => {
+    const t = new Date($("when").value).getTime(); // datetime-local parses as local time
+    if (isNaN(t)) { $("msg").textContent = "Pick a date and time first."; return; }
+    offset = t - Date.now(); $("msg").textContent = "Showing another moment. Press Now to return."; P = null; tick();
+  });
+  $("nowBtn").addEventListener("click", () => { offset = 0; $("msg").textContent = ""; P = null; tick(); });
+  $("clock").addEventListener("click", () => document.body.classList.toggle("face-only"));
 
   applyPlace(place);
   setInterval(tick, 1000);
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
-  }
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script>
 </body>

@@ -117,7 +117,8 @@ Lahiri ayanamsa.*
 
 ## Tithi Watch
 
-The [`watch/`](watch/) folder holds a live panchang watch face: open
-`watch/index.html` in any browser to see the current tithi on a Sun–Moon
-dial, with nakshatra, yoga, karana, vara, masa, sunrise and Rahu Kaal and
-their end times. It runs fully offline. See [watch/README.md](watch/README.md).
+The [`watch/`](watch/) folder holds a live panchanga clock: open
+`watch/index.html` in any browser to see the Sun and Moon hands over fixed
+nakshatra, rashi and masa rings, a turning sky ring with the Lagna, and a
+tithi wheel, plus samvatsara, ritu, sunrise, moonrise and every limb's end
+time. It runs fully offline. See [watch/README.md](watch/README.md).

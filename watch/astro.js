@@ -6,7 +6,8 @@
  *
  *   tithi, paksha, nakshatra + pada, yoga, karana, vara, rashis of Sun
  *   and Moon, amanta lunar month (with adhika detection), sunrise, sunset,
- *   Rahu Kaal, and the start and end time of every limb.
+ *   Rahu Kaal, Lagna, moonrise and moonset, Samvatsara and Ritu, and the
+ *   start and end time of every limb.
  *
  * Positions come from the classical analytic theories in Jean Meeus,
  * "Astronomical Algorithms" (Sun: ch. 25, Moon: ch. 47 main terms).
@@ -68,6 +69,19 @@
     "Chaitra", "Vaishakha", "Jyeshtha", "Ashadha", "Shravana", "Bhadrapada",
     "Ashwin", "Kartika", "Margashirsha", "Pausha", "Magha", "Phalguna",
   ];
+  const SAMVATSARA = [
+    "Prabhava", "Vibhava", "Shukla", "Pramoda", "Prajapati", "Angirasa",
+    "Shrimukha", "Bhava", "Yuva", "Dhatu", "Ishvara", "Bahudhanya",
+    "Pramathi", "Vikrama", "Vrisha", "Chitrabhanu", "Svabhanu", "Tarana",
+    "Parthiva", "Vyaya", "Sarvajit", "Sarvadhari", "Virodhi", "Vikriti",
+    "Khara", "Nandana", "Vijaya", "Jaya", "Manmatha", "Durmukhi",
+    "Hevilambi", "Vilambi", "Vikari", "Sharvari", "Plava", "Shubhakrit",
+    "Shobhakrit", "Krodhi", "Vishvavasu", "Parabhava", "Plavanga", "Kilaka",
+    "Saumya", "Sadharana", "Virodhikrit", "Paridhavi", "Pramadi", "Ananda",
+    "Rakshasa", "Nala", "Pingala", "Kalayukti", "Siddharthi", "Raudra",
+    "Durmati", "Dundubhi", "Rudhirodgari", "Raktakshi", "Krodhana", "Akshaya",
+  ];
+  const RITU = ["Vasanta", "Grishma", "Varsha", "Sharad", "Hemanta", "Shishira"];
   // Rahu Kaal: which eighth of the daytime (1-based), Sunday first.
   const RAHU_PART = [8, 2, 7, 5, 6, 4, 3];
 
@@ -176,6 +190,97 @@
     const L = 280.4665 + 36000.7698 * T;
     const Lp = 218.3165 + 481267.8813 * T;
     return (-17.2 * sin(om) - 1.32 * sin(2 * L) - 0.23 * sin(2 * Lp) + 0.21 * sin(2 * om)) / 3600;
+  }
+
+  // Moon's ecliptic latitude (Meeus table 47.B, main terms). ~0.01° accuracy.
+  // [D, M, M', F, coefficient in 1e-6 degrees]
+  const MOON_LAT_TERMS = [
+    [0, 0, 0, 1, 5128122], [0, 0, 1, 1, 280602], [0, 0, 1, -1, 277693],
+    [2, 0, 0, -1, 173237], [2, 0, -1, 1, 55413], [2, 0, -1, -1, 46271],
+    [2, 0, 0, 1, 32573], [0, 0, 2, 1, 17198], [2, 0, 1, -1, 9266],
+    [0, 0, 2, -1, 8822], [2, -1, 0, -1, 8216], [2, 0, -2, -1, 4324],
+    [2, 0, 1, 1, 4200], [2, 1, 0, -1, -3359], [2, -1, -1, 1, 2463],
+    [2, -1, 0, 1, 2211], [2, -1, -1, -1, 2065], [0, 1, -1, -1, -1870],
+    [4, 0, -1, -1, 1828], [0, 1, 0, 1, -1794], [0, 0, 0, 3, -1749],
+    [0, 1, -1, 1, -1565], [1, 0, 0, 1, -1491], [0, 1, 1, 1, -1475],
+    [0, 1, 1, -1, -1410], [0, 1, 0, -1, -1344], [1, 0, 0, -1, -1335],
+    [0, 0, 3, 1, 1107], [4, 0, 0, -1, 1021], [4, 0, -1, 1, 833],
+  ];
+
+  function moonLatitude(T) {
+    const T2 = T * T;
+    const Lp = 218.3164477 + 481267.88123421 * T;
+    const D = 297.8501921 + 445267.1114034 * T - 0.0018819 * T2;
+    const M = 357.5291092 + 35999.0502909 * T;
+    const Mp = 134.9633964 + 477198.8675055 * T + 0.0087414 * T2;
+    const F = 93.272095 + 483202.0175233 * T - 0.0036539 * T2;
+    const A1 = 119.75 + 131.849 * T;
+    const A3 = 313.45 + 481266.484 * T;
+    const E = 1 - 0.002516 * T - 0.0000074 * T2;
+    let sb = 0;
+    for (const [d, m, mp, f, c] of MOON_LAT_TERMS) {
+      let term = c * sin(d * D + m * M + mp * Mp + f * F);
+      if (m !== 0) term *= E;
+      sb += term;
+    }
+    sb += -2235 * sin(Lp) + 382 * sin(A3) + 175 * sin(A1 - F) + 175 * sin(A1 + F) +
+      127 * sin(Lp - Mp) - 115 * sin(Lp + Mp);
+    return sb / 1e6;
+  }
+
+  function trueObliquity(T) {
+    const om = 125.04452 - 1934.136261 * T;
+    return 23.439291 - 0.0130042 * T + 0.00256 * cos(om);
+  }
+
+  function eclToEq(lam, beta, eps) {
+    const ra = norm360(Math.atan2(sin(lam) * cos(eps) - Math.tan(beta * D2R) * sin(eps), cos(lam)) * R2D);
+    const dec = Math.asin(sin(beta) * cos(eps) + cos(beta) * sin(eps) * sin(lam)) * R2D;
+    return { ra, dec };
+  }
+
+  function moonEquatorial(jd) {
+    const T = centuriesTT(jd);
+    return eclToEq(moonLongitude(T) + nutationLon(T), moonLatitude(T), trueObliquity(T));
+  }
+
+  // Sidereal (Lahiri) ascendant, the Lagna, for a UT Julian day and place.
+  function ascendant(jd, lat, lon) {
+    const T = centuriesTT(jd);
+    const eps = trueObliquity(T);
+    const ramc = norm360(gmst(jd) + nutationLon(T) * cos(eps) + lon);
+    const asc = Math.atan2(cos(ramc), -(sin(ramc) * cos(eps) + Math.tan(lat * D2R) * sin(eps))) * R2D;
+    return norm360(asc - lahiriAyanamsa(T));
+  }
+
+  // Altitude (degrees) of a body with given RA/Dec at jd for a place.
+  function altitude(jd, ra, dec, lat, lon) {
+    const H = gmst(jd) + lon - ra;
+    return Math.asin(sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(H)) * R2D;
+  }
+
+  // Moonrise and moonset between jd0 and jd1 (upper limb, refraction and
+  // parallax: altitude +0.125°). Each is null if it doesn't happen.
+  function moonRiseSet(jd0, jd1, lat, lon) {
+    const h0 = 0.125;
+    const f = (jd) => { const q = moonEquatorial(jd); return altitude(jd, q.ra, q.dec, lat, lon) - h0; };
+    let rise = null, set = null;
+    const step = 1 / 24;
+    let a = jd0, fa = f(a);
+    while (a < jd1 && (rise === null || set === null)) {
+      const b = Math.min(a + step, jd1), fb = f(b);
+      if ((fa < 0) !== (fb < 0)) {
+        let lo = a, hi = b, flo = fa;
+        for (let i = 0; i < 30; i++) {
+          const mid = (lo + hi) / 2, fm = f(mid);
+          if ((fm < 0) === (flo < 0)) { lo = mid; flo = fm; } else hi = mid;
+        }
+        if (fa < 0 && rise === null) rise = (lo + hi) / 2;
+        if (fa >= 0 && set === null) set = (lo + hi) / 2;
+      }
+      a = b; fa = fb;
+    }
+    return { rise, set };
   }
 
   // ── Lahiri ayanamsa (mean, i.e. without nutation) ───────────────────────
@@ -336,6 +441,18 @@
     }
 
     const toMs = (x) => (x === null ? null : jdToMs(x));
+
+    // Moonrise / moonset during the current local calendar date.
+    const localMid = Math.floor((ms + tzOffsetMin * 60000) / 86400000) * 86400000 - tzOffsetMin * 60000;
+    const moonRS = moonRiseSet(msToJd(localMid), msToJd(localMid + 86400000), lat, lon);
+
+    // Samvatsara (60-year cycle) and Shaka year turn at Chaitra Shukla Pratipada.
+    const gMonth = new Date(ms + tzOffsetMin * 60000).getUTCMonth(); // 0 = January
+    const gYear = new Date(ms + tzOffsetMin * 60000).getUTCFullYear();
+    const shaka = gYear - (gMonth <= 3 && month.index >= 9 ? 79 : 78);
+    const samvatsara = SAMVATSARA[(((shaka - 1909) % 60) + 60) % 60];
+
+    const lagnaLon = ascendant(jd, lat, lon);
     const tithiNum = t.index + 1;
     return {
       ms,
@@ -376,15 +493,24 @@
       sunset: toMs(today.set),
       nextSunrise: toMs(tomorrow.rise),
       rahuKaal: rahu,
+      moonrise: toMs(moonRS.rise),
+      moonset: toMs(moonRS.set),
+      lagna: { lon: lagnaLon, rashi: RASHI[Math.floor(lagnaLon / 30)], degree: lagnaLon % 30 },
+      samvatsara: { name: samvatsara, shaka },
+      ritu: RITU[Math.floor(month.index / 2)],
     };
   }
 
   return {
     compute,
     siderealSunMoon,
+    ascendant,
+    moonRiseSet,
+    moonLatitude,
+    centuriesTT,
     sunTimesForLocalDate,
     lahiriAyanamsa,
     msToJd, jdToMs,
-    names: { TITHI, NAKSHATRA, YOGA, RASHI, VARA, VARA_EN, MASA },
+    names: { TITHI, NAKSHATRA, YOGA, RASHI, VARA, VARA_EN, MASA, SAMVATSARA, RITU },
   };
 });
